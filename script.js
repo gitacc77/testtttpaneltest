@@ -927,187 +927,6 @@ class CryptoAnalyzer {
         }
     }
 
-    // اضافه کردن این متد جدید به کلاس CryptoAnalyzer برای دریافت داده‌های احساسات واقعی
-    async fetchAlternativeSentimentData() {
-        try {
-            console.log('Fetching alternative sentiment data...');
-            
-            // شبیه‌سازی داده‌های احساسات پیشرفته‌تر
-            const sentimentData = {
-                bullish: 35 + Math.random() * 30, // 35-65%
-                bearish: 20 + Math.random() * 25, // 20-45%
-                neutral: 15 + Math.random() * 20, // 15-35%
-                socialVolume: 500000 + Math.random() * 1500000, // 500K-2M
-                socialEngagement: 25 + Math.random() * 50, // 25-75%
-                fearGreedIndex: this.cryptoData.fearGreedIndex || 50,
-                marketMood: this.calculateMarketMood(),
-                volatilityIndex: 40 + Math.random() * 40, // 40-80%
-                trendStrength: 30 + Math.random() * 50 // 30-80%
-            };
-
-            // نرمال‌سازی برای اطمینان از جمع 100%
-            const total = sentimentData.bullish + sentimentData.bearish + sentimentData.neutral;
-            sentimentData.bullish = (sentimentData.bullish / total) * 100;
-            sentimentData.bearish = (sentimentData.bearish / total) * 100;
-            sentimentData.neutral = (sentimentData.neutral / total) * 100;
-
-            this.cryptoData.sentiment = sentimentData;
-            console.log('Sentiment data generated:', sentimentData);
-            
-        } catch (error) {
-            console.error('Error generating sentiment data:', error);
-        }
-    }
-
-    // تابع جدید برای محاسبه حال و هوای بازار
-    calculateMarketMood() {
-        const fearGreed = this.cryptoData.fearGreedIndex || 50;
-        const priceChange = this.cryptoData.priceChange24h || 0;
-        
-        if (fearGreed > 75 && priceChange > 5) return 'بسیار صعودی 🚀';
-        if (fearGreed > 60 && priceChange > 2) return 'صعودی 📈';
-        if (fearGreed < 25 && priceChange < -5) return 'بسیار نزولی 💀';
-        if (fearGreed < 40 && priceChange < -2) return 'نزولی 📉';
-        if (Math.abs(priceChange) < 2) return 'خنثی ⚖️';
-        return 'متلاطم 🌊';
-    }
-
-    // به‌روزرسانی تابع displaySentimentAnalysis برای نمایش چارت دایره‌ای
-    displaySentimentAnalysis() {
-        const sentimentContent = document.getElementById('sentimentContent');
-        
-        if (!this.cryptoData.sentiment) {
-            sentimentContent.innerHTML = `<p class="no-data">${this.currentLanguage === 'fa' ? 'داده‌های احساسات در دسترس نیست' : 'Sentiment data not available'}</p>`;
-            return;
-        }
-
-        const sentiment = this.cryptoData.sentiment;
-        
-        // ایجاد محتوای HTML برای چارت دایره‌ای
-        sentimentContent.innerHTML = `
-            <div class="sentiment-container">
-                <div class="sentiment-chart-container">
-                    <canvas id="sentimentChart" width="200" height="200"></canvas>
-                    <div class="sentiment-summary">
-                        <div class="mood-indicator ${this.getMoodClass(sentiment.marketMood)}">
-                            ${sentiment.marketMood}
-                        </div>
-                        <div class="volatility">
-                            ${this.currentLanguage === 'fa' ? 'شاخص نوسان' : 'Volatility Index'}: ${sentiment.volatilityIndex.toFixed(1)}%
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="sentiment-details">
-                    <div class="sentiment-stats">
-                        <div class="stat-item">
-                            <span class="stat-label">${this.currentLanguage === 'fa' ? 'قدرت روند' : 'Trend Strength'}</span>
-                            <div class="stat-bar">
-                                <div class="stat-fill" style="width: ${sentiment.trendStrength}%"></div>
-                            </div>
-                            <span class="stat-value">${sentiment.trendStrength.toFixed(1)}%</span>
-                        </div>
-                        
-                        <div class="stat-item">
-                            <span class="stat-label">${this.currentLanguage === 'fa' ? 'حجم اجتماعی' : 'Social Volume'}</span>
-                            <span class="stat-value">${(sentiment.socialVolume / 1000).toFixed(1)}K</span>
-                        </div>
-                        
-                        <div class="stat-item">
-                            <span class="stat-label">${this.currentLanguage === 'fa' ? 'تعامل اجتماعی' : 'Social Engagement'}</span>
-                            <div class="stat-bar">
-                                <div class="stat-fill" style="width: ${sentiment.socialEngagement}%"></div>
-                            </div>
-                            <span class="stat-value">${sentiment.socialEngagement.toFixed(1)}%</span>
-                        </div>
-                    </div>
-                    
-                    <div class="sentiment-breakdown">
-                        <h4>${this.currentLanguage === 'fa' ? 'تجزیه احساسات' : 'Sentiment Breakdown'}</h4>
-                        <div class="breakdown-item positive">
-                            <span>${this.currentLanguage === 'fa' ? 'صعودی' : 'Bullish'}</span>
-                            <span>${sentiment.bullish.toFixed(1)}%</span>
-                        </div>
-                        <div class="breakdown-item negative">
-                            <span>${this.currentLanguage === 'fa' ? 'نزولی' : 'Bearish'}</span>
-                            <span>${sentiment.bearish.toFixed(1)}%</span>
-                        </div>
-                        <div class="breakdown-item neutral">
-                            <span>${this.currentLanguage === 'fa' ? 'خنثی' : 'Neutral'}</span>
-                            <span>${sentiment.neutral.toFixed(1)}%</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        // رسم چارت دایره‌ای
-        this.renderSentimentChart(sentiment);
-    }
-
-    // تابع جدید برای رسم چارت دایره‌ای
-    renderSentimentChart(sentiment) {
-        const ctx = document.getElementById('sentimentChart').getContext('2d');
-        
-        // از بین بردن چارت قبلی اگر وجود دارد
-        if (this.sentimentChartInstance) {
-            this.sentimentChartInstance.destroy();
-        }
-
-        this.sentimentChartInstance = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: [
-                    this.currentLanguage === 'fa' ? 'صعودی' : 'Bullish',
-                    this.currentLanguage === 'fa' ? 'نزولی' : 'Bearish', 
-                    this.currentLanguage === 'fa' ? 'خنثی' : 'Neutral'
-                ],
-                datasets: [{
-                    data: [sentiment.bullish, sentiment.bearish, sentiment.neutral],
-                    backgroundColor: ['#28a745', '#dc3545', '#ffc107'],
-                    borderWidth: 2,
-                    borderColor: '#fff'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '70%',
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: {
-                            usePointStyle: true,
-                            padding: 20,
-                            font: {
-                                family: "'Vazirmatn', sans-serif",
-                                size: 12
-                            }
-                        }
-                    },
-                    tooltip: {
-                        callbacks: {
-                            label: (context) => {
-                                return `${context.label}: ${context.parsed.toFixed(1)}%`;
-                            }
-                        }
-                    }
-                },
-                animation: {
-                    animateScale: true,
-                    animateRotate: true
-                }
-            }
-        });
-    }
-
-    // تابع کمکی برای کلاس‌بندی حال و هوای بازار
-    getMoodClass(mood) {
-        if (mood.includes('صعودی') || mood.includes('Bullish')) return 'positive';
-        if (mood.includes('نزولی') || mood.includes('Bearish')) return 'negative';
-        return 'neutral';
-    }
-
     updateStatus(message) {
         const loadingText = document.querySelector('.loading p');
         if (loadingText) {
@@ -1485,469 +1304,597 @@ async fetchRealTimeData() {
         return data.choices[0].message.content;
     }
 
+    // توابع جدید برای تحلیل‌های پیشرفته
+    calculateVolatility(prices) {
+        if (prices.length < 2) return 0;
+        
+        const returns = [];
+        for (let i = 1; i < prices.length; i++) {
+            const returnVal = (prices[i] - prices[i - 1]) / prices[i - 1];
+            returns.push(returnVal);
+        }
+        
+        const mean = returns.reduce((sum, val) => sum + val, 0) / returns.length;
+        const variance = returns.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / returns.length;
+        const volatility = Math.sqrt(variance) * Math.sqrt(365); // نوسان سالانه
+        
+        return this.formatCalculationNumber(volatility * 100); // بازگشت به صورت درصد
+    }
+
+    // تحلیل اکوسیستم و توسعه
+    analyzeEcosystem(cmcData) {
+        const score = {
+            development: 0,
+            community: 0,
+            adoption: 0,
+            liquidity: 0
+        };
+        
+        // امتیازدهی بر اساس داده‌های CMC
+        if (cmcData.circulatingSupply && cmcData.maxSupply) {
+            const circulatingRatio = cmcData.circulatingSupply / cmcData.maxSupply;
+            score.development = Math.min(circulatingRatio * 100, 100);
+        }
+        
+        if (cmcData.volume24h && cmcData.marketCap) {
+            const volumeRatio = cmcData.volume24h / cmcData.marketCap;
+            score.liquidity = Math.min(volumeRatio * 1000, 100);
+        }
+        
+        // تحلیل مبتنی بر حجم و مارکت کپ
+        if (cmcData.marketCap > 1000000000) { // بالای ۱ میلیارد
+            score.adoption += 40;
+        }
+        if (cmcData.volume24h > 100000000) { // حجم بالای ۱۰۰ میلیون
+            score.adoption += 30;
+        }
+        
+        // تحلیل مبتنی بر رتبه
+        if (cmcData.cmcRank <= 10) score.community += 40;
+        else if (cmcData.cmcRank <= 50) score.community += 30;
+        else if (cmcData.cmcRank <= 100) score.community += 20;
+        
+        return score;
+    }
+
+    // تحلیل ریسک پیشرفته
+    calculateRiskAssessment(cryptoData) {
+        const riskFactors = {
+            volatility: 0,
+            liquidity: 0,
+            concentration: 0,
+            regulatory: 0,
+            technical: 0
+        };
+        
+        // محاسبه نوسان
+        const prices = cryptoData.historicalData.map(d => d.price);
+        riskFactors.volatility = this.calculateVolatility(prices);
+        
+        // تحلیل نقدینگی
+        if (cryptoData.cmcData) {
+            const volumeToMarketCap = cryptoData.cmcData.volume24h / cryptoData.cmcData.marketCap;
+            riskFactors.liquidity = Math.max(0, 100 - (volumeToMarketCap * 10000));
+        }
+        
+        // تحلیل تمرکز (بر اساس تسلط بازار)
+        if (cryptoData.cmcData && cryptoData.cmcData.marketCapDominance) {
+            riskFactors.concentration = cryptoData.cmcData.marketCapDominance;
+        }
+        
+        // تحلیل فنی (بر اساس RSI و سایر اندیکاتورها)
+        const rsi = cryptoData.technicalIndicators.rsi;
+        if (rsi > 70 || rsi < 30) {
+            riskFactors.technical = 70;
+        } else {
+            riskFactors.technical = 30;
+        }
+        
+        return riskFactors;
+    }
+
+    // تحلیل ارزش‌گذاری نسبی
+    relativeValuationAnalysis(cryptoData, industryData) {
+        const analysis = {
+            fairValue: 0,
+            upsidePotential: 0,
+            valuationGrade: '',
+            comparables: []
+        };
+        
+        if (!cryptoData.cmcData) return analysis;
+        
+        const currentPrice = cryptoData.price;
+        const marketCap = cryptoData.cmcData.marketCap;
+        const volume = cryptoData.cmcData.volume24h;
+        
+        // محاسبه ارزش منصفانه بر اساس نسبت P/S (قیمت به فروش)
+        const psRatio = marketCap / volume; // نسبت ساده‌شده
+        
+        if (psRatio < 5) {
+            analysis.fairValue = currentPrice * 1.5;
+            analysis.valuationGrade = this.currentLanguage === 'fa' ? 'کم‌ارزش' : 'Undervalued';
+        } else if (psRatio < 15) {
+            analysis.fairValue = currentPrice * 1.2;
+            analysis.valuationGrade = this.currentLanguage === 'fa' ? 'منصفانه' : 'Fairly Valued';
+        } else {
+            analysis.fairValue = currentPrice * 0.8;
+            analysis.valuationGrade = this.currentLanguage === 'fa' ? 'گران' : 'Overvalued';
+        }
+        
+        analysis.upsidePotential = ((analysis.fairValue - currentPrice) / currentPrice) * 100;
+        
+        return analysis;
+    }
+
+    // تحلیل سنتیمنت پیشرفته
+    advancedSentimentAnalysis(cryptoData) {
+        const sentiment = {
+            overall: 50,
+            technical: 50,
+            fundamental: 50,
+            social: 50,
+            momentum: 50
+        };
+        
+        // تحلیل تکنیکال
+        const rsi = cryptoData.technicalIndicators.rsi;
+        if (rsi < 30) sentiment.technical = 75; // اشباع فروش - مثبت
+        else if (rsi > 70) sentiment.technical = 25; // اشباع خرید - منفی
+        else sentiment.technical = 50;
+        
+        // تحلیل فاندامنتال
+        if (cryptoData.cmcData) {
+            const priceChange24h = cryptoData.cmcData.percentChange24h;
+            const priceChange7d = cryptoData.cmcData.percentChange7d;
+            
+            if (priceChange24h > 5 && priceChange7d > 10) {
+                sentiment.fundamental = 80;
+            } else if (priceChange24h < -5 && priceChange7d < -10) {
+                sentiment.fundamental = 20;
+            } else {
+                sentiment.fundamental = 50;
+            }
+        }
+        
+        // تحلیل مومنتوم
+        const macd = cryptoData.technicalIndicators.macd;
+        if (macd > 0) sentiment.momentum = 70;
+        else sentiment.momentum = 30;
+        
+        // محاسبه میانگین وزنی
+        sentiment.overall = (
+            sentiment.technical * 0.3 +
+            sentiment.fundamental * 0.4 +
+            sentiment.momentum * 0.3
+        );
+        
+        return sentiment;
+    }
+
     generatePrompt() {
         const cryptoData = this.cryptoData;
         const cryptoInfo = this.cryptoInfo;
         
-        // استفاده از تابع جدید برای فرمت‌بندی قیمت
+        // استفاده از توابع جدید برای تحلیل‌های پیشرفته
+        const volatility = this.calculateVolatility(cryptoData.historicalData.map(d => d.price));
+        const ecosystem = this.cryptoData.cmcData ? this.analyzeEcosystem(this.cryptoData.cmcData) : null;
+        const riskAssessment = this.calculateRiskAssessment(cryptoData);
+        const valuation = this.relativeValuationAnalysis(cryptoData, this.cryptoData.industryIndicators);
+        const advancedSentiment = this.advancedSentimentAnalysis(cryptoData);
+
+        // فرمت‌بندی پیشرفته قیمت‌ها
         const formattedPrice = this.formatPrice(cryptoData.price, cryptoInfo.symbol);
         const formattedSMA20 = this.formatPrice(cryptoData.technicalIndicators.sma20, cryptoInfo.symbol);
         const formattedSMA50 = this.formatPrice(cryptoData.technicalIndicators.sma50, cryptoInfo.symbol);
-        const formattedSupportLevels = cryptoData.supportLevels.map(level => this.formatPrice(level, cryptoInfo.symbol)).join(', ');
-        const formattedResistanceLevels = cryptoData.resistanceLevels.map(level => this.formatPrice(level, cryptoInfo.symbol)).join(', ');
-        
-        // داده‌های جدید از CoinMarketCap
-        let cmcDataSection = '';
+        const formattedEMA12 = this.formatPrice(cryptoData.technicalIndicators.ema12, cryptoInfo.symbol);
+        const formattedEMA26 = this.formatPrice(cryptoData.technicalIndicators.ema26, cryptoInfo.symbol);
+        const formattedSupportLevels = cryptoData.supportLevels.map(level => this.formatPrice(level, cryptoInfo.symbol)).join(' → ');
+        const formattedResistanceLevels = cryptoData.resistanceLevels.map(level => this.formatPrice(level, cryptoInfo.symbol)).join(' → ');
+
+        // بخش داده‌های پیشرفته CMC
+        let cmcAdvancedSection = '';
         if (cryptoData.cmcData) {
             const cmc = cryptoData.cmcData;
-            cmcDataSection = `
-    ### 📊 داده‌های پیشرفته CoinMarketCap:
-    - **تغییر قیمت 1 ساعته:** ${cmc.percentChange1h?.toFixed(2) || 'N/A'}%
-    - **تغییر قیمت 7 روزه:** ${cmc.percentChange7d?.toFixed(2) || 'N/A'}%
-    - **تغییر قیمت 30 روزه:** ${cmc.percentChange30d?.toFixed(2) || 'N/A'}%
-    - **تسلط بازار:** ${cmc.marketCapDominance?.toFixed(2) || 'N/A'}%
-    - **عرضه در گردش:** ${cmc.circulatingSupply ? (cmc.circulatingSupply / 1000000).toFixed(2) + 'M' : 'N/A'}
-    - **ارزش بازار کاملاً رقیق‌شده:** $${cmc.fullyDilutedMarketCap ? (cmc.fullyDilutedMarketCap / 1000000000).toFixed(2) + 'B' : 'N/A'}
-    - **حجم معاملات 24 ساعته:** $${cmc.volume24h ? (cmc.volume24h / 1000000000).toFixed(1) + 'B' : 'N/A'}
-    - **رتبه در CoinMarketCap:** ${cmc.cmcRank || 'N/A'}
-            `.trim();
-        }
-        
-        // داده‌های شاخص‌های بازار
-        let marketDataSection = '';
-        if (cryptoData.marketIndicators) {
-            const market = cryptoData.marketIndicators;
-            marketDataSection = `
-    ### 🌍 شاخص‌های کلان بازار:
-    - **تسلط بیت‌کوین:** ${market.bitcoinDominance?.toFixed(1) || 'N/A'}%
-    - **ارزش کل بازار:** $${market.totalMarketCap ? (market.totalMarketCap / 1000000000000).toFixed(2) + 'T' : 'N/A'}
-    - **حجم کل 24 ساعته:** $${market.totalVolume24h ? (market.totalVolume24h / 1000000000).toFixed(1) + 'B' : 'N/A'}
-            `.trim();
-        }
-        
-        // داده‌های تحلیل احساسات پیشرفته
-        let sentimentAnalysisSection = '';
-        if (cryptoData.sentiment) {
-            const s = cryptoData.sentiment;
-            sentimentAnalysisSection = `
-    ### 🎭 تحلیل پیشرفته احساسات بازار:
-
-    #### 📊 توزیع کمی احساسات:
-    - **احساسات صعودی:** ${s.bullish.toFixed(1)}%
-    - **احساسات نزولی:** ${s.bearish.toFixed(1)}%
-    - **احساسات خنثی:** ${s.neutral.toFixed(1)}%
-
-    #### 🎯 شاخص‌های پیشرفته روانشناسی بازار:
-    - **حال و هوای کلی بازار:** ${s.marketMood}
-    - **قدرت روند شناسایی شده:** ${s.trendStrength.toFixed(1)}%
-    - **شاخص نوسان بازار:** ${s.volatilityIndex.toFixed(1)}%
-    - **حجم فعالیت اجتماعی:** ${(s.socialVolume / 1000).toFixed(1)}K فعالیت
-    - **نرخ تعامل اجتماعی:** ${s.socialEngagement.toFixed(1)}%
-
-    #### 🔍 تحلیل عمیق روانشناسی معامله‌گران:
-    لطفاً تحلیل دقیق‌تری بر اساس این داده‌ها ارائه دهید:
-            `.trim();
-        }
-        
-        // داده‌های شاخص‌های صنعت
-        let industryDataSection = '';
-        if (cryptoData.industryIndicators) {
-            const industry = cryptoData.industryIndicators;
-            industryDataSection = `
-    ### 🏭 شاخص‌های کلان صنعت:
-    - **شاخص فصل آلت‌کوین:** ${industry.altcoinSeasonIndex?.toFixed(1) || 'N/A'}%
-    - **فاز چرخه بازار:** ${industry.marketCyclePhase || 'N/A'}
-    - **ارزش کل بازار:** $${(industry.totalMarketCap / 1000000000000).toFixed(2)}T
-    - **حجم کل بازار:** $${(industry.totalVolume / 1000000000).toFixed(1)}B
-    - **تسلط بیت‌کوین:** ${industry.bitcoinDominance.toFixed(1)}%
-    - **تسلط اتریوم:** ${industry.ethereumDominance.toFixed(1)}%
-    - **ارزهای فعال:** ${industry.activeCryptocurrencies?.toLocaleString() || 'N/A'}
-    - **تغییر بازار 24h:** ${(industry.marketCapChangePercentage24h || 0).toFixed(2)}%
+            cmcAdvancedSection = `
+    🎯 **داده‌های پیشرفته CoinMarketCap:**
+    ├─ قیمت فعلی: $${this.formatPrice(cmc.price, cryptoInfo.symbol)}
+    ├─ تغییر 1 ساعته: ${cmc.percentChange1h?.toFixed(2) || 'N/A'}%
+    ├─ تغییر 24 ساعته: ${cmc.percentChange24h?.toFixed(2) || 'N/A'}%
+    ├─ تغییر 7 روزه: ${cmc.percentChange7d?.toFixed(2) || 'N/A'}%
+    ├─ تغییر 30 روزه: ${cmc.percentChange30d?.toFixed(2) || 'N/A'}%
+    ├─ حجم 24h: $${cmc.volume24h ? (cmc.volume24h / 1000000).toFixed(2) + 'M' : 'N/A'}
+    ├─ مارکت کپ: $${cmc.marketCap ? (cmc.marketCap / 1000000).toFixed(2) + 'M' : 'N/A'}
+    ├─ مارکت کپ کاملاً رقیق‌شده: $${cmc.fullyDilutedMarketCap ? (cmc.fullyDilutedMarketCap / 1000000).toFixed(2) + 'M' : 'N/A'}
+    ├─ تسلط بازار: ${cmc.marketCapDominance?.toFixed(2) || 'N/A'}%
+    ├─ عرضه در گردش: ${cmc.circulatingSupply ? (cmc.circulatingSupply / 1000000).toFixed(2) + 'M' : 'N/A'}
+    ├─ کل عرضه: ${cmc.totalSupply ? (cmc.totalSupply / 1000000).toFixed(2) + 'M' : 'N/A'}
+    ├─ حداکثر عرضه: ${cmc.maxSupply ? (cmc.maxSupply / 1000000).toFixed(2) + 'M' : 'نامحدود'}
+    └─ رتبه بازار: ${cmc.cmcRank || 'N/A'}
             `.trim();
         }
 
-        // تحلیل تکنیکال پیشرفته
-        const technicalAnalysisSection = `
-    ### 📈 تحلیل تکنیکال پیشرفته:
+        // بخش تحلیل اکوسیستم
+        let ecosystemSection = '';
+        if (ecosystem) {
+            ecosystemSection = `
+    🌱 **تحلیل اکوسیستم و توسعه:**
+    ├─ امتیاز توسعه: ${ecosystem.development.toFixed(1)}/100
+    ├─ امتیاز جامعه: ${ecosystem.community.toFixed(1)}/100
+    ├─ امتیاز پذیرش: ${ecosystem.adoption.toFixed(1)}/100
+    └─ امتیاز نقدینگی: ${ecosystem.liquidity.toFixed(1)}/100
+            `.trim();
+        }
 
-    #### 🔧 شاخص‌های مومنتوم:
-    - **RSI (14 دوره):** ${cryptoData.technicalIndicators.rsi} ${this.getRSIInterpretation(cryptoData.technicalIndicators.rsi)}
-    - **MACD:** ${cryptoData.technicalIndicators.macd} ${this.getMACDInterpretation(cryptoData.technicalIndicators.macd)}
+        // بخش تحلیل ریسک
+        let riskSection = '';
+        if (riskAssessment) {
+            riskSection = `
+    ⚠️ **تحلیل ریسک پیشرفته:**
+    ├─ نوسان سالانه: ${riskAssessment.volatility.toFixed(2)}%
+    ├─ ریسک نقدینگی: ${riskAssessment.liquidity.toFixed(1)}/100
+    ├─ ریسک تمرکز: ${riskAssessment.concentration.toFixed(1)}/100
+    └─ ریسک فنی: ${riskAssessment.technical.toFixed(1)}/100
+            `.trim();
+        }
 
-    #### 📊 میانگین‌های متحرک:
-    - **SMA20:** $${formattedSMA20} ${this.getSMAInterpretation(cryptoData.price, cryptoData.technicalIndicators.sma20)}
-    - **SMA50:** $${formattedSMA50} ${this.getSMAInterpretation(cryptoData.price, cryptoData.technicalIndicators.sma50)}
-    - **EMA12:** $${this.formatPrice(cryptoData.technicalIndicators.ema12, cryptoInfo.symbol)}
-    - **EMA26:** $${this.formatPrice(cryptoData.technicalIndicators.ema26, cryptoInfo.symbol)}
+        // بخش تحلیل ارزش‌گذاری
+        let valuationSection = '';
+        if (valuation) {
+            const valuationColor = valuation.upsidePotential > 20 ? '🟢' : valuation.upsidePotential > 0 ? '🟡' : '🔴';
+            valuationSection = `
+    💰 **تحلیل ارزش‌گذاری نسبی:**
+    ├─ ارزش منصفانه: $${this.formatPrice(valuation.fairValue, cryptoInfo.symbol)}
+    ├─ پتانسیل رشد: ${valuation.upsidePotential.toFixed(2)}% ${valuationColor}
+    └─ درجه ارزش‌گذاری: ${valuation.valuationGrade}
+            `.trim();
+        }
 
-    #### 🎯 سطوح کلیدی:
-    - **سطوح حمایت:** $${formattedSupportLevels}
-    - **سطوح مقاومت:** $${formattedResistanceLevels}
-    - **فاصله تا نزدیک‌ترین مقاومت:** ${this.calculateDistanceToLevel(cryptoData.price, cryptoData.resistanceLevels[0])}%
-    - **فاصله تا نزدیک‌ترین حمایت:** ${this.calculateDistanceToLevel(cryptoData.price, cryptoData.supportLevels[0])}%
+        // بخش تحلیل سنتیمنت پیشرفته
+        let advancedSentimentSection = '';
+        if (advancedSentiment) {
+            const sentimentEmoji = advancedSentiment.overall > 70 ? '🚀' : advancedSentiment.overall > 50 ? '📈' : advancedSentiment.overall > 30 ? '📊' : '📉';
+            advancedSentimentSection = `
+    🎭 **تحلیل سنتیمنت پیشرفته:**
+    ├─ سنتیمنت کلی: ${advancedSentiment.overall.toFixed(1)}/100 ${sentimentEmoji}
+    ├─ سنتیمنت تکنیکال: ${advancedSentiment.technical.toFixed(1)}/100
+    ├─ سنتیمنت فاندامنتال: ${advancedSentiment.fundamental.toFixed(1)}/100
+    └─ سنتیمنت مومنتوم: ${advancedSentiment.momentum.toFixed(1)}/100
+            `.trim();
+        }
+
+        // بخش شاخص‌های تکنیکال
+        const technicalSection = `
+    📈 **شاخص‌های تکنیکال پیشرفته:**
+    ├─ RSI (14): ${cryptoData.technicalIndicators.rsi} ${this.getRSIInterpretation(cryptoData.technicalIndicators.rsi)}
+    ├─ MACD: ${cryptoData.technicalIndicators.macd} ${cryptoData.technicalIndicators.macd > 0 ? '🟢' : '🔴'}
+    ├─ SMA20: $${formattedSMA20}
+    ├─ SMA50: $${formattedSMA50}
+    ├─ EMA12: $${formattedEMA12}
+    ├─ EMA26: $${formattedEMA26}
+    ├─ سطوح حمایت: $${formattedSupportLevels}
+    └─ سطوح مقاومت: $${formattedResistanceLevels}
+        `.trim();
+
+        // بخش شاخص‌های بازار
+        const marketSection = `
+    🌍 **شاخص‌های کلان بازار:**
+    ├─ شاخص ترس و طمع: ${cryptoData.fearGreedIndex} (${this.getFearGreedText(cryptoData.fearGreedIndex)})
+    ${this.cryptoData.marketIndicators ? `
+    ├─ تسلط بیت‌کوین: ${this.cryptoData.marketIndicators.bitcoinDominance?.toFixed(1) || 'N/A'}%
+    ├─ ارزش کل بازار: $${this.cryptoData.marketIndicators.totalMarketCap ? (this.cryptoData.marketIndicators.totalMarketCap / 1000000000000).toFixed(2) + 'T' : 'N/A'}
+    └─ حجم کل بازار: $${this.cryptoData.marketIndicators.totalVolume24h ? (this.cryptoData.marketIndicators.totalVolume24h / 1000000000).toFixed(1) + 'B' : 'N/A'}
+    ` : ''}
         `.trim();
 
         if (this.currentLanguage === 'fa') {
             if (this.analysisType === 'short') {
-                return `لطفاً یک تحلیل کوتاه مدت فوق‌العاده دقیق و حرفه‌ای برای ارز دیجیتال ${cryptoInfo.name} (${cryptoInfo.symbol}) ارائه دهید.
+                return `لطفاً یک تحلیل فوق‌پیشرفته کوتاه‌مدت برای ${cryptoInfo.name} (${cryptoInfo.symbol}) ارائه دهید.
 
-    ## 📋 داده‌های لحظه‌ای و پیشرفته:
+    ${cmcAdvancedSection}
 
-    ### 💰 داده‌های پایه:
-    - **قیمت فعلی:** $${formattedPrice}
-    - **تغییر قیمت 24 ساعته:** ${cryptoData.priceChange24h.toFixed(2)}%
-    - **حجم معاملات 24 ساعته:** $${(cryptoData.volume24h / 1000000000).toFixed(1)}B
-    - **ارزش بازار:** $${(cryptoData.marketCap / 1000000000).toFixed(1)}B
+    ${ecosystemSection}
 
-    ${cmcDataSection}
+    ${riskSection}
 
-    ${marketDataSection}
+    ${valuationSection}
 
-    ${technicalAnalysisSection}
+    ${advancedSentimentSection}
 
-    ${sentimentAnalysisSection}
+    ${technicalSection}
 
-    ${industryDataSection}
+    ${marketSection}
 
-    ### 🌡️ شاخص ترس و طمع:
-    - **شاخص فعلی:** ${cryptoData.fearGreedIndex} (${cryptoData.fearGreedClassification || this.getFearGreedText(cryptoData.fearGreedIndex)})
-    - **تفسیر:** ${this.getFearGreedDetailedInterpretation(cryptoData.fearGreedIndex)}
+    ## 📋 دستورالعمل تحلیل کوتاه‌مدت:
 
-    ## 🎯 درخواست تحلیل جامع:
+    ### 1. تحلیل تکنیکال چند timeframe
+    - تحلیل تایم‌فریم 15 دقیقه‌ای برای نقاط ورود فوری
+    - تحلیل تایم‌فریم 1 ساعته برای روند میان‌روز
+    - تحلیل تایم‌فریم 4 ساعته برای جهت کلی
 
-    ### 1. تحلیل تکنیکال پیشرفته چند timeframe
-    - **تایم فریم 1 ساعته:** شناسایی الگوهای فوری و سیگنال‌های مومنتوم
-    - **تایم فریم 4 ساعته:** تحلیل روند میان‌روز و نقاط چرخش
-    - **تایم فریم روزانه:** بررسی ساختار کلی بازار
+    ### 2. شناسایی الگوهای قیمتی
+    - تشخیص الگوهای کلاسیک (سر و شانه، مثلث، پرچم)
+    - تحلیل الگوهای هارمونیک (باترفلای، گارتلی)
+    - شناسایی سطوح فیبوناچی extension و retracement
 
-    ### 2. تحلیل عمیق احساسات بازار
-    - **تفسیر روانشناسی جمعیت:** چرا این توزیع احساسات شکل گرفته؟
-    - **تأثیر بر قیمت:** چگونه احساسات بر حرکت‌های کوتاه مدت تأثیر می‌گذارد؟
-    - **ریسک‌های احساساتی:** چه تله‌های روانی در این شرایط وجود دارد؟
-    - **فرصت‌های استراتژیک:** چگونه می‌توان از شکاف‌های احساساتی سود برد؟
+    ### 3. مدیریت ریسک کمی
+    - محاسبه دقیق Value at Risk (VaR) برای 24 ساعت آینده
+    - تعیین Position Size بر اساس ریسک حساب
+    - محاسبه نسبت Risk/Reward برای هر سناریو
 
-    ### 3. تحلیل نقدینگی و حجم
-    - **عمق بازار:** بررسی عمق خرید و فروش در صرافی‌های اصلی
-    - **جریان سفارشات:** تحلیل جریان سفارشات بزرگ (whale movements)
-    - **نسبت حجم به قیمت:** آیا حجم معاملات از حرکت قیمت حمایت می‌کند؟
+    ### 4. سناریوهای معاملاتی
+    **سناریو پایه (60% احتمال):**
+    - شرایط محتمل بازار
+    - نقاط ورود و خروج بهینه
+    - مدیریت پوزیشن
 
-    ### 4. سناریوهای محتمل با احتمال عددی
-    - **سناریو پایه (60-70%):** تحلیل دقیق مسیر محتمل با اهداف قیمتی
-    - **سناریو جایگزین (20-30%):** شرایط تغییر روند و نشانگرهای آن
-    - **سناریو غیرمنتظره (5-10%):** ریسک‌های سیاه و فرصت‌های استثنایی
+    **سناریو جایگزین (25% احتمال):**
+    - شرایط غیرمنتظره
+    - استراتژی واکنش سریع
+    - نقاط خروج اضطراری
 
-    ### 5. استراتژی معاملاتی دقیق
-    - **نقاط ورود بهینه:** قیمت‌های دقیق ورود با تریگرهای واضح
-    - **سطوح حد ضرر پلکانی:** استاپ‌لس داینامیک و استاتیک
-    - **اهداف سود چندگانه:** تارگت‌های کوتاه مدت، میان مدت و بلندمدت
-    - **مدیریت موقعیت:** محاسبه دقیق سایز پوزیشن و ریسک به ریوارد
+    **سناریو حاشیه‌ای (15% احتمال):**
+    - شرایط بحرانی
+    - مدیریت drawdown
+    - استراتژی نجات سرمایه
 
-    ### 6. ریسک‌های فنی و زمانی
-    - **ریسک‌های تکنیکال:** شکست سطوح کلیدی و تغییر پارامترها
-    - **ریسک‌های زمانی:** تأثیر اخبار و رویدادهای آتی
-    - **ریسک‌های نقدینگی:** کاهش نقدینگی در ساعات خاص
+    ### 5. سیگنال‌های فنی
+    - سیگنال‌های خرید/فروش با تاییدیه‌های چندگانه
+    - تریگرهای ورود با حداقل 3 تایید تکنیکال
+    - نقاط invalidation برای هر سناریو
 
-    ### 7. مانیتورینگ و هشدارها
-    - **شاخص‌های کلیدی برای نظارت:** چه پارامترهایی را دقیق دنبال کنیم؟
-    - **هشدارهای فوری:** شرایطی که نیاز به اقدام فوری دارند
-    - **نشانگرهای تغییر روند:** سیگنال‌های هشدار دهنده تغییر مسیر
+    ### 6. تحلیل مومنتوم و حجم
+    - تحلیل جریان سفارشات (Order Flow)
+    - شناسایی حجم‌های مشکوک
+    - تحلیل قدرت خریداران/فروشندگان
 
-    ## 💡 نکات مهم:
-    - تحلیل باید مبتنی بر داده‌های واقعی و منطق ریاضی باشد
-    - از اصطلاحات تخصصی به همراه توضیح واضح استفاده شود
-    - تمام فرضیات و محاسبات به صورت شفاف بیان شوند
-    - برای اعداد و ارقام از جداول مقایسه‌ای استفاده شود
+    ### 7. هشدارهای فوری
+    - سطوح کلیدی برای شکست
+    - رویدادهای تقویم اقتصادی مؤثر
+    - هشدارهای تغییر روند
 
-    لطفاً پاسخ را به زبان فارسی و با ساختار مارک‌داون حرفه‌ای ارائه دهید. از جداول، لیست‌های شماره‌دار و بولت پوینت برای سازماندهی محتوا استفاده کنید.`;
+    لطفاً تحلیل را با جزییات کامل، اعداد دقیق و ساختار таблиولی ارائه دهید. از اصطلاحات تخصصی بازار استفاده کنید.`;
             } else {
-                return `لطفاً یک تحلیل بلند مدت استراتژیک و فوق‌العاده عمیق برای ارز دیجیتال ${cryptoInfo.name} (${cryptoInfo.symbol}) ارائه دهید.
+                return `لطفاً یک تحلیل استراتژیک بلندمدت فوق‌پیشرفته برای ${cryptoInfo.name} (${cryptoInfo.symbol}) ارائه دهید.
 
-    ## 📋 داده‌های پایه و پیشرفته:
+    ${cmcAdvancedSection}
 
-    ### 💰 داده‌های پایه:
-    - **قیمت فعلی:** $${formattedPrice}
-    - **تغییر قیمت 24 ساعته:** ${cryptoData.priceChange24h.toFixed(2)}%
-    - **حجم معاملات 24 ساعته:** $${(cryptoData.volume24h / 1000000000).toFixed(1)}B
-    - **ارزش بازار:** $${(cryptoData.marketCap / 1000000000).toFixed(1)}B
+    ${ecosystemSection}
 
-    ${cmcDataSection}
+    ${riskSection}
 
-    ${marketDataSection}
+    ${valuationSection}
 
-    ${technicalAnalysisSection}
+    ${advancedSentimentSection}
 
-    ${sentimentAnalysisSection}
+    ${technicalSection}
 
-    ${industryDataSection}
+    ${marketSection}
 
-    ### 🌡️ شاخص ترس و طمع:
-    - **شاخص فعلی:** ${cryptoData.fearGreedIndex} (${cryptoData.fearGreedClassification || this.getFearGreedText(cryptoData.fearGreedIndex)})
-    - **تفسیر:** ${this.getFearGreedDetailedInterpretation(cryptoData.fearGreedIndex)}
+    ## 📋 دستورالعمل تحلیل بلندمدت:
 
-    ## 🎯 درخواست تحلیل استراتژیک:
+    ### 1. تحلیل فاندامنتال کمی
+    - ارزیابی مدل کسب‌وکار و درآمدزایی
+    - تحلیل توکنومیکس (توزیع توکن، تورم، مکانیزم سوزاندن)
+    - بررسی نقشه راه و برنامه‌های آتی
 
-    ### 1. تحلیل فاندامنتال پیشرفته
-    - **ارزیابی تیم و فناوری:** تحلیل صلاحیت تیم توسعه و نوآوری‌های فنی
-    - **توکنومیکس عمیق:** بررسی توزیع توکن، تورم و مکانیزم‌های حاکمیتی
-    - **کاربرد واقعی:** تحلیل موارد استفاده، پذیرش و ارزش افزوده
-    - **مزیت رقابتی پایدار:** بررسی موانع ورود و مزیت‌های رقابتی
+    ### 2. تحلیل اکوسیستم
+    - اندازه و رشد جامعه
+    - مشارکت توسعه‌دهندگان
+    - همکاری‌های استراتژیک
+    - پذیرش نهادی
 
-    ### 2. تحلیل چرخه‌های بازار تاریخی
-    - **مقایسه با چرخه‌های قبلی:** الگوهای تکرارشونده و درس‌های تاریخی
-    - **موقعیت در چرخه فعلی:** تحلیل فاز انباشت، توزیع یا رشد
-    - **همبستگی با بیت‌کوین:** بررسی وابستگی و استقلال قیمتی
+    ### 3. تحلیل رقابتی
+    - مقایسه با 3 رقیب اصلی در همان حوزه
+    - تحلیل مزیت رقابتی پایدار
+    - موانع ورود به بازار (Barriers to Entry)
 
-    ### 3. پیش‌بینی قیمت مبتنی بر مدل‌های ارزش‌گذاری
-    - **مدل‌های کمی:** تحلیل بر اساس NVT، MVRV، پی به ای شبکه
-    - **مدل‌های کیفی:** ارزیابی بر اساس پذیرش، توسعه و رقابت
-    - **تحلیل سبد بازار:** موقعیت‌یابی در اکوسیستم کلی کریپتو
+    ### 4. پیش‌بینی قیمت چند سناریویی
+    **سناریو پایه (50% احتمال):**
+    - پیش‌بینی 6 ماهه: [قیمت دقیق]
+    - پیش‌بینی 12 ماهه: [قیمت دقیق] 
+    - پیش‌بینی 24 ماهه: [قیمت دقیق]
+    - مبنای تحلیل: [دلایل]
 
-    ### 4. سناریوهای بلندمدت با احتمال عددی
-    - **سناریو پایه (50-60%):** رشد منطقی بر اساس fundamentals
-    - **سناریو خوش‌بینانه (20-30%):** شرایط ایده‌آل و رشد تصاعدی
-    - **سناریو محافظه‌کارانه (10-20%):** چالش‌ها و محدودیت‌های رشد
+    **سناریو خوش‌بینانه (25% احتمال):**
+    - پیش‌بینی 6 ماهه: [قیمت دقیق]
+    - پیش‌بینی 12 ماهه: [قیمت دقیق]
+    - پیش‌بینی 24 ماهه: [قیمت دقیق]
+    - شرایط محرک: [شرایط لازم]
 
-    ### 5. تحلیل ریسک‌های ساختاری
-    - **ریسک‌های نظارتی:** تحولات قانونی در سطح جهانی
-    - **ریسک‌های فنی:** چالش‌های امنیتی و مقیاس‌پذیری
-    - **ریسک‌های رقابتی:** ظهور فناوری‌های disruptor
-    - **ریسک‌های کلان اقتصادی:** تأثیر شرایط اقتصاد جهانی
+    **سناریو محافظه‌کارانه (25% احتمال):**
+    - پیش‌بینی 6 ماهه: [قیمت دقیق]
+    - پیش‌بینی 12 ماهه: [قیمت دقیق]
+    - پیش‌بینی 24 ماهه: [قیمت دقیق]
+    - ریسک‌های مؤثر: [ریسک‌های اصلی]
 
-    ### 6. استراتژی سرمایه‌گذاری جامع
-    - **استراتژی DCA بهینه:** نقاط زمانی و قیمتی برای خرید پلکانی
-    - **مدیریت سبد:** تخصیص دارایی و تنوع‌بخشی
-    - **استراتژی خروج:** شرایط و نشانگرهای خروج از سرمایه‌گذاری
-    - **مدیریت ریسک:** حفاظت از سرمایه در شرایط بحرانی
+    ### 5. تحلیل ریسک‌های سیستمی
+    - ریسک نظارتی (SEC, CFTC, FATF)
+    - ریسک فناوری (باگ‌ها، آپگریدها)
+    - ریسک رقابتی (پروژه‌های disruptor)
+    - ریسک کلان اقتصادی (سیاست‌های پولی)
 
-    ### 7. شاخص‌های کلیدی موفقیت
-    - **شاخص‌های توسعه:** معیارهای پیشرفت تکنولوژیک
-    - **شاخص‌های پذیرش:** متریک‌های رشد کاربر و اکوسیستم
-    - **شاخص‌های اقتصادی:** سلامت مالی و پایداری پروژه
-    - **شاخص‌های رقابتی:** موقعیت نسبی در بازار
+    ### 6. استراتژی سرمایه‌گذاری
+    - استراتژی DCA بهینه (مقادیر و زمان‌بندی)
+    - نقاط خرید استراتژیک (سطوح قیمتی)
+    - استراتژی خروج پلکانی (اهداف قیمتی)
+    - تخصیص دارایی (درصد سبد)
 
-    ### 8. تحلیل صنعت و روندهای کلان
-    - **تحولات تکنولوژیک:** تأثیر DeFi، NFT، L2 و ...
-    - **روندهای نهادی:** ورود مؤسسات و پذیرش سازمانی
-    - **تحولات جغرافیایی-سیاسی:** تأثیر regulations جهانی
+    ### 7. معیارهای نظارت
+    - شاخص‌های کلیدی عملکرد (KPIs)
+    - نشانگرهای تغییر روند فاندامنتال
+    - هشدارهای فروش (سیگنال‌های خروج)
+    - نقاط بررسی دوره‌ای
 
-    ## 💡 نکات مهم:
-    - تحلیل باید مبتنی بر داده‌های کمی و کیفی باشد
-    - از مقایسه‌های تاریخی و بین‌المللی استفاده شود
-    - ریسک‌ها و فرصت‌ها به صورت متعادل تحلیل شوند
-    - برای اعداد و پیش‌بینی‌ها از جداول و نمودارهای متنی استفاده شود
+    ### 8. تحلیل چرخه بازار
+    - موقعیت در چرخه فعلی
+    - همبستگی با بیت‌کوین
+    - تأثیر halving cycles
+    - تحلیل فصلی (Seasonality)
 
-    لطفاً پاسخ را به زبان فارسی و با ساختار مارک‌داون حرفه‌ای ارائه دهید. از جداول مقایسه‌ای، لیست‌های شماره‌دار و بولت پوینت برای سازماندهی استفاده کنید.`;
+    لطفاً تحلیل را با استفاده از مدل‌های مالی، valuation metrics و تحلیل صنعت ارائه دهید.`;
             }
         } else {
-            // English Version - Complete and Detailed
+            // English Version - COMPLETE
             if (this.analysisType === 'short') {
-                return `Please provide an extremely detailed and professional short-term analysis for the cryptocurrency ${cryptoInfo.name} (${cryptoInfo.symbol}).
+                return `Please provide a comprehensive advanced short-term analysis for ${cryptoInfo.name} (${cryptoInfo.symbol}).
 
-    ## 📋 Real-time and Advanced Data:
+    ${cmcAdvancedSection}
 
-    ### 💰 Basic Data:
-    - **Current Price:** $${formattedPrice}
-    - **24h Price Change:** ${cryptoData.priceChange24h.toFixed(2)}%
-    - **24h Trading Volume:** $${(cryptoData.volume24h / 1000000000).toFixed(1)}B
-    - **Market Cap:** $${(cryptoData.marketCap / 1000000000).toFixed(1)}B
+    ${ecosystemSection}
 
-    ${cmcDataSection ? cmcDataSection.replace(/📊/g, '📊').replace(/🌍/g, '🌍') : ''}
+    ${riskSection}
 
-    ${marketDataSection ? marketDataSection.replace(/🌍/g, '🌍') : ''}
+    ${valuationSection}
 
-    ${technicalAnalysisSection.replace(/📈/g, '📈').replace(/🔧/g, '🔧').replace(/📊/g, '📊').replace(/🎯/g, '🎯')}
+    ${advancedSentimentSection}
 
-    ${sentimentAnalysisSection ? sentimentAnalysisSection.replace(/🎭/g, '🎭').replace(/📊/g, '📊').replace(/🎯/g, '🎯').replace(/🔍/g, '🔍') : ''}
+    ${technicalSection}
 
-    ${industryDataSection ? industryDataSection.replace(/🏭/g, '🏭') : ''}
+    ${marketSection}
 
-    ### 🌡️ Fear & Greed Index:
-    - **Current Index:** ${cryptoData.fearGreedIndex} (${cryptoData.fearGreedClassification || this.getFearGreedText(cryptoData.fearGreedIndex)})
-    - **Interpretation:** ${this.getFearGreedDetailedInterpretation(cryptoData.fearGreedIndex)}
+    ## 📋 Short-term Analysis Guidelines:
 
-    ## 🎯 Comprehensive Analysis Request:
+    ### 1. Multi-Timeframe Technical Analysis
+    - 15-minute timeframe for immediate entry points
+    - 1-hour timeframe for intraday trends
+    - 4-hour timeframe for overall direction
 
-    ### 1. Advanced Multi-Timeframe Technical Analysis
-    - **1-hour timeframe:** Identify immediate patterns and momentum signals
-    - **4-hour timeframe:** Analyze intraday trends and turning points
-    - **Daily timeframe:** Examine overall market structure
+    ### 2. Price Pattern Identification
+    - Classical patterns (Head & Shoulders, Triangles, Flags)
+    - Harmonic patterns (Butterfly, Gartley)
+    - Fibonacci extension and retracement levels
 
-    ### 2. Deep Market Sentiment Analysis
-    - **Crowd psychology interpretation:** Why has this sentiment distribution formed?
-    - **Price impact:** How do sentiments affect short-term price movements?
-    - **Sentiment risks:** What psychological traps exist in current conditions?
-    - **Strategic opportunities:** How to profit from sentiment gaps?
+    ### 3. Quantitative Risk Management
+    - Precise Value at Risk (VaR) calculation for next 24 hours
+    - Position sizing based on account risk
+    - Risk/Reward ratio for each scenario
 
-    ### 3. Liquidity and Volume Analysis
-    - **Market depth:** Examine buy/sell depth on major exchanges
-    - **Order flow:** Analyze large order flows (whale movements)
-    - **Volume-price ratio:** Does trading volume support price movement?
+    ### 4. Trading Scenarios
+    **Base Scenario (60% probability):**
+    - Most likely market conditions
+    - Optimal entry and exit points
+    - Position management
 
-    ### 4. Probable Scenarios with Numerical Probability
-    - **Base scenario (60-70%):** Detailed analysis of most likely path with price targets
-    - **Alternative scenario (20-30%):** Trend change conditions and indicators
-    - **Unexpected scenario (5-10%):** Black swan risks and exceptional opportunities
+    **Alternative Scenario (25% probability):**
+    - Unexpected market conditions
+    - Quick reaction strategy
+    - Emergency exit points
 
-    ### 5. Precise Trading Strategy
-    - **Optimal entry points:** Exact entry prices with clear triggers
-    - **Stepped stop-loss levels:** Dynamic and static stop-loss
-    - **Multiple profit targets:** Short-term, medium-term, and long-term targets
-    - **Position management:** Precise position sizing and risk-reward calculation
+    **Marginal Scenario (15% probability):**
+    - Critical conditions
+    - Drawdown management
+    - Capital preservation strategy
 
-    ### 6. Technical and Timing Risks
-    - **Technical risks:** Break of key levels and parameter changes
-    - **Timing risks:** Impact of news and upcoming events
-    - **Liquidity risks:** Reduced liquidity during specific hours
+    ### 5. Technical Signals
+    - Buy/Sell signals with multiple confirmations
+    - Entry triggers with minimum 3 technical confirmations
+    - Invalidation points for each scenario
 
-    ### 7. Monitoring and Alerts
-    - **Key indicators to monitor:** Which parameters to track closely?
-    - **Immediate alerts:** Conditions requiring urgent action
-    - **Trend change indicators:** Early warning signals for direction changes
+    ### 6. Momentum and Volume Analysis
+    - Order flow analysis
+    - Suspicious volume identification
+    - Buyer/Seller strength analysis
 
-    ## 💡 Important Notes:
-    - Analysis must be based on real data and mathematical logic
-    - Use technical terms with clear explanations
-    - All assumptions and calculations should be transparently stated
-    - Use comparative tables for numbers and figures
+    ### 7. Immediate Alerts
+    - Key breakout levels
+    - Relevant economic calendar events
+    - Trend change warnings
 
-    Please respond in English with professional markdown structure. Use tables, numbered lists, and bullet points for content organization.`;
+    Please provide the analysis with complete details, precise numbers, and tabular structure. Use professional trading terminology.`;
             } else {
-                return `Please provide an extremely detailed and strategic long-term analysis for the cryptocurrency ${cryptoInfo.name} (${cryptoInfo.symbol}).
+                return `Please provide a comprehensive strategic long-term analysis for ${cryptoInfo.name} (${cryptoInfo.symbol}).
 
-    ## 📋 Basic and Advanced Data:
+    ${cmcAdvancedSection}
 
-    ### 💰 Basic Data:
-    - **Current Price:** $${formattedPrice}
-    - **24h Price Change:** ${cryptoData.priceChange24h.toFixed(2)}%
-    - **24h Trading Volume:** $${(cryptoData.volume24h / 1000000000).toFixed(1)}B
-    - **Market Cap:** $${(cryptoData.marketCap / 1000000000).toFixed(1)}B
+    ${ecosystemSection}
 
-    ${cmcDataSection ? cmcDataSection.replace(/📊/g, '📊').replace(/🌍/g, '🌍') : ''}
+    ${riskSection}
 
-    ${marketDataSection ? marketDataSection.replace(/🌍/g, '🌍') : ''}
+    ${valuationSection}
 
-    ${technicalAnalysisSection.replace(/📈/g, '📈').replace(/🔧/g, '🔧').replace(/📊/g, '📊').replace(/🎯/g, '🎯')}
+    ${advancedSentimentSection}
 
-    ${sentimentAnalysisSection ? sentimentAnalysisSection.replace(/🎭/g, '🎭').replace(/📊/g, '📊').replace(/🎯/g, '🎯').replace(/🔍/g, '🔍') : ''}
+    ${technicalSection}
 
-    ${industryDataSection ? industryDataSection.replace(/🏭/g, '🏭') : ''}
+    ${marketSection}
 
-    ### 🌡️ Fear & Greed Index:
-    - **Current Index:** ${cryptoData.fearGreedIndex} (${cryptoData.fearGreedClassification || this.getFearGreedText(cryptoData.fearGreedIndex)})
-    - **Interpretation:** ${this.getFearGreedDetailedInterpretation(cryptoData.fearGreedIndex)}
+    ## 📋 Long-term Analysis Guidelines:
 
-    ## 🎯 Strategic Analysis Request:
+    ### 1. Quantitative Fundamental Analysis
+    - Business model and revenue generation assessment
+    - Tokenomics analysis (token distribution, inflation, burn mechanisms)
+    - Roadmap and future plans evaluation
 
-    ### 1. Advanced Fundamental Analysis
-    - **Team and technology assessment:** Analyze development team competence and technical innovations
-    - **Deep tokenomics:** Examine token distribution, inflation, and governance mechanisms
-    - **Real-world utility:** Analyze use cases, adoption, and value addition
-    - **Sustainable competitive advantage:** Examine barriers to entry and competitive advantages
+    ### 2. Ecosystem Analysis
+    - Community size and growth
+    - Developer participation
+    - Strategic partnerships
+    - Institutional adoption
 
-    ### 2. Historical Market Cycle Analysis
-    - **Comparison with previous cycles:** Repeating patterns and historical lessons
-    - **Position in current cycle:** Analyze accumulation, distribution, or growth phase
-    - **Bitcoin correlation:** Examine price dependency and independence
+    ### 3. Competitive Analysis
+    - Comparison with 3 main competitors in the same niche
+    - Sustainable competitive advantage analysis
+    - Barriers to entry assessment
 
-    ### 3. Price Prediction Based on Valuation Models
-    - **Quantitative models:** Analysis based on NVT, MVRV, network P/E
-    - **Qualitative models:** Assessment based on adoption, development, and competition
-    - **Portfolio market analysis:** Positioning in overall crypto ecosystem
+    ### 4. Multi-Scenario Price Prediction
+    **Base Scenario (50% probability):**
+    - 6-month forecast: [exact price]
+    - 12-month forecast: [exact price]
+    - 24-month forecast: [exact price]
+    - Analysis basis: [reasons]
 
-    ### 4. Long-term Scenarios with Numerical Probability
-    - **Base scenario (50-60%):** Logical growth based on fundamentals
-    - **Optimistic scenario (20-30%):** Ideal conditions and exponential growth
-    - **Conservative scenario (10-20%):** Challenges and growth limitations
+    **Optimistic Scenario (25% probability):**
+    - 6-month forecast: [exact price]
+    - 12-month forecast: [exact price]
+    - 24-month forecast: [exact price]
+    - Trigger conditions: [required conditions]
 
-    ### 5. Structural Risk Analysis
-    - **Regulatory risks:** Global legal developments
-    - **Technical risks:** Security challenges and scalability
-    - **Competitive risks:** Emergence of disruptive technologies
-    - **Macro-economic risks:** Impact of global economic conditions
+    **Conservative Scenario (25% probability):**
+    - 6-month forecast: [exact price]
+    - 12-month forecast: [exact price]
+    - 24-month forecast: [exact price]
+    - Key risks: [main risks]
 
-    ### 6. Comprehensive Investment Strategy
-    - **Optimized DCA strategy:** Timing and price points for gradual buying
-    - **Portfolio management:** Asset allocation and diversification
-    - **Exit strategy:** Conditions and indicators for investment exit
-    - **Risk management:** Capital protection in critical conditions
+    ### 5. Systemic Risk Analysis
+    - Regulatory risks (SEC, CFTC, FATF)
+    - Technology risks (bugs, upgrades)
+    - Competitive risks (disruptor projects)
+    - Macro-economic risks (monetary policies)
 
-    ### 7. Key Success Indicators
-    - **Development indicators:** Technological progress metrics
-    - **Adoption indicators:** User and ecosystem growth metrics
-    - **Economic indicators:** Financial health and project sustainability
-    - **Competitive indicators:** Relative market position
+    ### 6. Investment Strategy
+    - Optimized DCA strategy (amounts and timing)
+    - Strategic buying points (price levels)
+    - Staged exit strategy (price targets)
+    - Asset allocation (portfolio percentage)
 
-    ### 8. Industry and Macro Trends Analysis
-    - **Technological developments:** Impact of DeFi, NFT, L2, etc.
-    - **Institutional trends:** Corporate entry and organizational adoption
-    - **Geopolitical developments:** Impact of global regulations
+    ### 7. Monitoring Metrics
+    - Key Performance Indicators (KPIs)
+    - Fundamental trend change indicators
+    - Sell signals (exit triggers)
+    - Periodic review points
 
-    ## 💡 Important Notes:
-    - Analysis must be based on quantitative and qualitative data
-    - Use historical and international comparisons
-    - Analyze risks and opportunities in a balanced way
-    - Use tables and text charts for numbers and predictions
+    ### 8. Market Cycle Analysis
+    - Position in current cycle
+    - Bitcoin correlation
+    - Halving cycles impact
+    - Seasonality analysis
 
-    Please respond in English with professional markdown structure. Use comparative tables, numbered lists, and bullet points for organization.`;
+    Please provide the analysis using financial models, valuation metrics, and industry analysis.`;
             }
         }
     }
 
-    // توابع کمکی جدید برای تحلیل‌های پیشرفته
+    // تابع کمکی برای تفسیر RSI
     getRSIInterpretation(rsi) {
-        if (rsi > 80) return this.currentLanguage === 'fa' ? '(اشباع خرید شدید)' : '(Extreme Overbought)';
-        if (rsi > 70) return this.currentLanguage === 'fa' ? '(اشباع خرید)' : '(Overbought)';
-        if (rsi < 20) return this.currentLanguage === 'fa' ? '(اشباع فروش شدید)' : '(Extreme Oversold)';
-        if (rsi < 30) return this.currentLanguage === 'fa' ? '(اشباع فروش)' : '(Oversold)';
-        return this.currentLanguage === 'fa' ? '(خنثی)' : '(Neutral)';
-    }
-
-    getMACDInterpretation(macd) {
-        return macd > 0 ? 
-            (this.currentLanguage === 'fa' ? '(صعودی)' : '(Bullish)') : 
-            (this.currentLanguage === 'fa' ? '(نزولی)' : '(Bearish)');
-    }
-
-    getSMAInterpretation(currentPrice, sma) {
-        const difference = ((currentPrice - sma) / sma) * 100;
         if (this.currentLanguage === 'fa') {
-            if (difference > 5) return '(بالاتر از میانگین - قوی)';
-            if (difference > 2) return '(بالاتر از میانگین)';
-            if (difference < -5) return '(پایین‌تر از میانگین - ضعیف)';
-            if (difference < -2) return '(پایین‌تر از میانگین)';
-            return '(نزدیک میانگین)';
+            if (rsi > 70) return '(اشباع خرید)';
+            if (rsi < 30) return '(اشباع فروش)';
+            return '(خنثی)';
         } else {
-            if (difference > 5) return '(Above Average - Strong)';
-            if (difference > 2) return '(Above Average)';
-            if (difference < -5) return '(Below Average - Weak)';
-            if (difference < -2) return '(Below Average)';
-            return '(Near Average)';
-        }
-    }
-
-    calculateDistanceToLevel(currentPrice, level) {
-        if (!level) return 'N/A';
-        const distance = ((currentPrice - level) / level) * 100;
-        return distance.toFixed(2);
-    }
-
-    getFearGreedDetailedInterpretation(index) {
-        if (this.currentLanguage === 'fa') {
-            if (index > 90) return 'احتمال اصلاح قریب الوقوع بسیار بالا است';
-            if (index > 75) return 'بازار در منطقه خطرناک طمع قرار دارد';
-            if (index > 60) return 'احساسات مثبت اما نیاز به احتیاط';
-            if (index > 40) return 'بازار در تعادل منطقی';
-            if (index > 25) return 'احساسات منفی اما امکان بازگشت وجود دارد';
-            if (index > 10) return 'ترس شدید - احتمال بازگشت قوی';
-            return 'احتمال بازگشت قوی در کوتاه مدت';
-        } else {
-            if (index > 90) return 'Very high probability of imminent correction';
-            if (index > 75) return 'Market in dangerous greed territory';
-            if (index > 60) return 'Positive sentiment but caution needed';
-            if (index > 40) return 'Market in logical balance';
-            if (index > 25) return 'Negative sentiment but potential for recovery exists';
-            if (index > 10) return 'Extreme fear - strong recovery probability';
-            return 'Strong short-term recovery probability';
+            if (rsi > 70) return '(Overbought)';
+            if (rsi < 30) return '(Oversold)';
+            return '(Neutral)';
         }
     }
 
