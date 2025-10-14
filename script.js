@@ -10,7 +10,6 @@
 class CryptoAnalyzer {
     constructor() {
         this.apiKey = '';
-        this.cmcApiKey = ''; // اضافه شده برای CoinMarketCap
         this.selectedModel = '';
         this.selectedCrypto = '';
         this.analysisType = 'short';
@@ -18,14 +17,6 @@ class CryptoAnalyzer {
         this.cryptoInfo = {};
         this.currentLanguage = 'fa'; // زبان پیش‌فرض فارسی
         this.translations = this.getTranslations();
-        
-        // تنظیمات پیشرفته برای مدیریت APIها
-        this.useCORSProxies = true; // فعال/غیرفعال کردن CORS proxies
-        this.fallbackToAlternativeAPIs = true; // استفاده از APIهای جایگزین در صورت شکست
-        this.cmcApiAvailable = false; // وضعیت دسترسی به CMC API
-        this.maxRetryAttempts = 3; // تعداد دفعات تلاش مجدد
-        this.retryDelay = 1000; // تاخیر بین تلاش‌ها (میلی‌ثانیه)
-        
         this.initializeEventListeners();
         this.applyLanguage();
     }
@@ -48,25 +39,18 @@ class CryptoAnalyzer {
                 'analyzeButton': 'شروع تحلیل هوشمند',
                 'resultsTitle': 'نتایج تحلیل',
                 'loadingText': 'در حال دریافت داده‌های لحظه‌ای...',
-                'cryptoInfoTitle': 'اطلاعات ارز (لحظه‌ای)',
-                'summaryTitle': 'خلاصه تحلیل',
-                'liveChartTitle': 'نمودار زنده',
-                'indicatorsTitle': 'شاخص‌های تکنیکال (محاسبه شده)',
-                'levelsTitle': 'سطوح حمایت و مقاومت',
-                'recommendationTitle': 'پیشنهاد معاملاتی',
-                'fullAnalysisTitle': 'تحلیل کامل هوش مصنوعی',
+                'cryptoInfoTitle': '💎 اطلاعات ارز (لحظه‌ای)',
+                'summaryTitle': '🔍 خلاصه تحلیل',
+                'liveChartTitle': '👁‍🗨 نمودار زنده',
+                'indicatorsTitle': '🧮 شاخص‌های تکنیکال (محاسبه شده)',
+                'levelsTitle': '🎯 سطوح حمایت و مقاومت',
+                'volumeProfileTitle': '📊 پروفایل حجم',
+                'fibonacciTitle': '🌀 سطوح بازگشت فیبوناچی',
+                'recommendationTitle': '🎰 پیشنهاد معاملاتی',
+                'fullAnalysisTitle': '🤖 تحلیل کامل هوش مصنوعی',
                 'copyButton': 'کپی نتایج',
                 'downloadButton': 'دانلود PDF',
-                'shareButton': 'اشتراک گذاری',
-                'cmcApiKeyLabel': 'کلید API CoinMarketCap:',
-                'cmcApiKeyPlaceholder': 'کلید API خود را وارد کنید',
-                'cmcApiKeyHelp': 'کلید API خود را از coinmarketcap.com دریافت کنید',
-                'advancedMetricsTitle': 'شاخص‌های پیشرفته بازار',
-                'sentimentTitle': 'تحلیل احساسات بازار',
-                'industryIndicatorsTitle': 'شاخص‌های کلان صنعت',
-                'dominanceTitle': 'تسلط بازار',
-                'marketCycleTitle': 'شاخص چرخه بازار',
-                'altcoinSeasonTitle': 'شاخص فصل آلت‌کوین‌ها',
+                'shareButton': 'اشتراک گذاری'
             },
             'en': {
                 'title': 'Crypto Analysis Assistant',
@@ -83,25 +67,18 @@ class CryptoAnalyzer {
                 'analyzeButton': 'Start Smart Analysis',
                 'resultsTitle': 'Analysis Results',
                 'loadingText': 'Fetching real-time data...',
-                'cryptoInfoTitle': 'Currency Info (Live)',
-                'summaryTitle': 'Analysis Summary',
-                'liveChartTitle': 'Live Chart',
-                'indicatorsTitle': 'Technical Indicators (Calculated)',
-                'levelsTitle': 'Support & Resistance Levels',
-                'recommendationTitle': 'Trading Recommendation',
-                'fullAnalysisTitle': 'Full AI Analysis',
+                'cryptoInfoTitle': '💎 Currency Info (Live)',
+                'summaryTitle': '🔎 Analysis Summary',
+                'liveChartTitle': '👁‍🗨 Live Chart',
+                'indicatorsTitle': '🧮 Technical Indicators (Calculated)',
+                'levelsTitle': '🎯 Support & Resistance Levels',
+                'volumeProfileTitle': '📊 Volume Profile',
+                'fibonacciTitle': '🌀 Fibonacci Retracement Levels',
+                'recommendationTitle': '🎰 Trading Recommendation',
+                'fullAnalysisTitle': '🤖 Full AI Analysis',
                 'copyButton': 'Copy Results',
                 'downloadButton': 'Download PDF',
-                'shareButton': 'Share',
-                'cmcApiKeyLabel': 'CoinMarketCap API Key:',
-                'cmcApiKeyPlaceholder': 'Enter your API key',
-                'cmcApiKeyHelp': 'Get your API key from coinmarketcap.com',
-                'advancedMetricsTitle': 'Advanced Market Metrics',
-                'sentimentTitle': 'Market Sentiment Analysis',
-                'industryIndicatorsTitle': 'Industry Macro Indicators',
-                'dominanceTitle': 'Market Dominance',
-                'marketCycleTitle': 'Market Cycle Indicator',
-                'altcoinSeasonTitle': 'Altcoin Season Index',
+                'shareButton': 'Share'
             }
         };
     }
@@ -278,354 +255,9 @@ class CryptoAnalyzer {
         return $option;
     }
 
-    // تابع جدید برای دریافت داده‌های پیشرفته از CoinMarketCap
-    async fetchAdvancedMarketData() {
-        if (!this.cmcApiKey) {
-            console.warn('CoinMarketCap API Key is missing');
-            return;
-        }
-
-        try {
-            // دریافت اطلاعات پیشرفته ارز
-            await this.fetchCryptoAdvancedMetrics();
-            
-            // دریافت شاخص‌های کلان بازار
-            await this.fetchMarketIndicators();
-            
-            // دریافت داده‌های احساسات بازار
-            await this.fetchMarketSentiment();
-            
-            // دریافت شاخص‌های صنعت
-            await this.fetchIndustryIndicators();
-            
-        } catch (error) {
-            console.error('Error fetching advanced market data:', error);
-            // ادامه اجرا حتی در صورت خطا
-        }
-    }
-
-    // تابع بهبود یافته با چندین proxy
-    async makeCORSRequest(url, headers = {}) {
-        const proxies = [
-            'https://api.allorigins.win/raw?url=',
-            'https://corsproxy.io/?',
-            'https://cors-anywhere.herokuapp.com/',
-            'https://proxy.cors.sh/'
-        ];
-
-        for (const proxy of proxies) {
-            try {
-                let proxyUrl;
-                if (proxy.includes('allorigins.win')) {
-                    proxyUrl = proxy + encodeURIComponent(url);
-                } else if (proxy.includes('corsproxy.io')) {
-                    proxyUrl = proxy + encodeURIComponent(url);
-                } else {
-                    proxyUrl = proxy + url;
-                }
-
-                console.log(`Trying proxy: ${proxy}`);
-                
-                const response = await fetch(proxyUrl, {
-                    headers: headers,
-                    timeout: 10000 // 10 ثانیه timeout
-                });
-
-                if (response.ok) {
-                    const data = await response.json();
-                    console.log(`Success with proxy: ${proxy}`);
-                    return data;
-                }
-            } catch (error) {
-                console.warn(`Proxy ${proxy} failed:`, error);
-                continue;
-            }
-        }
-        
-        throw new Error('All CORS proxies failed');
-    }
-
-    // تابع برای دریافت اطلاعات پیشرفته ارز از CoinMarketCap
-    // تابع اصلاح شده برای دریافت اطلاعات پیشرفته ارز
-    async fetchCryptoAdvancedMetrics() {
-        if (!this.cmcApiKey) {
-            console.warn('CoinMarketCap API Key is missing');
-            return;
-        }
-
-        try {
-            const url = `https://pro-api.coinmarketcap.com/v1/cryptocurrency/quotes/latest?symbol=${this.cryptoInfo.symbol}`;
-            const headers = {
-                'X-CMC_PRO_API_KEY': this.cmcApiKey,
-                'Accept': 'application/json'
-            };
-
-            const data = await this.makeCORSRequest(url, headers);
-            const cryptoData = data.data[this.cryptoInfo.symbol];
-            
-            if (cryptoData) {
-                this.cryptoData.cmcData = {
-                    price: cryptoData.quote.USD.price,
-                    volume24h: cryptoData.quote.USD.volume_24h,
-                    marketCap: cryptoData.quote.USD.market_cap,
-                    percentChange1h: cryptoData.quote.USD.percent_change_1h,
-                    percentChange24h: cryptoData.quote.USD.percent_change_24h,
-                    percentChange7d: cryptoData.quote.USD.percent_change_7d,
-                    percentChange30d: cryptoData.quote.USD.percent_change_30d,
-                    marketCapDominance: cryptoData.quote.USD.market_cap_dominance,
-                    fullyDilutedMarketCap: cryptoData.quote.USD.fully_diluted_market_cap,
-                    circulatingSupply: cryptoData.circulating_supply,
-                    totalSupply: cryptoData.total_supply,
-                    maxSupply: cryptoData.max_supply,
-                    cmcRank: cryptoData.cmc_rank
-                };
-                console.log('CMC data fetched successfully:', this.cryptoData.cmcData);
-            }
-        } catch (error) {
-            console.error('Error fetching CMC crypto metrics:', error);
-            // استفاده از داده‌های جایگزین از CoinGecko
-            await this.fetchAlternativeAdvancedData();
-        }
-    }
-
-    // تابع جایگزین برای زمانی که CMC در دسترس نیست
-    async fetchAlternativeAdvancedData() {
-        try {
-            // استفاده از CoinGecko API به عنوان جایگزین
-            const response = await fetch(`https://api.coingecko.com/api/v3/coins/${this.cryptoInfo.coingeckoId}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false`);
-            
-            if (response.ok) {
-                const data = await response.json();
-                const marketData = data.market_data;
-                
-                this.cryptoData.cmcData = {
-                    price: marketData.current_price.usd,
-                    volume24h: marketData.total_volume.usd,
-                    marketCap: marketData.market_cap.usd,
-                    percentChange1h: marketData.price_change_percentage_1h_in_currency.usd,
-                    percentChange24h: marketData.price_change_percentage_24h,
-                    percentChange7d: marketData.price_change_percentage_7d,
-                    percentChange30d: marketData.price_change_percentage_30d,
-                    marketCapDominance: null, // این داده در CoinGecko موجود نیست
-                    fullyDilutedMarketCap: marketData.fully_diluted_valuation.usd,
-                    circulatingSupply: marketData.circulating_supply,
-                    totalSupply: marketData.total_supply,
-                    maxSupply: marketData.max_supply,
-                    cmcRank: data.market_cap_rank
-                };
-                console.log('Alternative data fetched from CoinGecko');
-            }
-        } catch (error) {
-            console.error('Error fetching alternative data:', error);
-        }
-    }
-
-    // تابع برای دریافت شاخص‌های کلان بازار
-    async fetchMarketIndicators() {
-        try {
-            const responses = await Promise.allSettled([
-                // دریافت تسلط بیت‌کوین
-                fetch('https://api.alternative.me/v2/global/', {
-                    headers: { 'Accept': 'application/json' }
-                }),
-                // دریافت شاخص ترس و طمع پیشرفته
-                fetch('https://api.alternative.me/fng/', {
-                    headers: { 'Accept': 'application/json' }
-                })
-            ]);
-
-            // پردازش تسلط بیت‌کوین
-            if (responses[0].status === 'fulfilled' && responses[0].value.ok) {
-                const globalData = await responses[0].value.json();
-                this.cryptoData.marketIndicators = {
-                    bitcoinDominance: globalData.data.bitcoin_dominance,
-                    totalMarketCap: globalData.data.total_market_cap_usd,
-                    totalVolume24h: globalData.data.total_volume_24h_usd
-                };
-            }
-
-            // پردازش شاخص ترس و طمع
-            if (responses[1].status === 'fulfilled' && responses[1].value.ok) {
-                const fearGreedData = await responses[1].value.json();
-                this.cryptoData.fearGreedIndex = parseInt(fearGreedData.data[0].value);
-                this.cryptoData.fearGreedClassification = fearGreedData.data[0].value_classification;
-            }
-
-        } catch (error) {
-            console.error('Error fetching market indicators:', error);
-        }
-    }
-
-    // تابع برای دریافت داده‌های احساسات بازار
-    async fetchMarketSentiment() {
-        try {
-            // شبیه‌سازی داده‌های احساسات (در نسخه واقعی از API استفاده شود)
-            this.cryptoData.sentiment = {
-                bullish: Math.random() * 100,
-                bearish: Math.random() * 100,
-                neutral: Math.random() * 100,
-                socialVolume: Math.random() * 1000000,
-                socialEngagement: Math.random() * 100
-            };
-        } catch (error) {
-            console.error('Error fetching market sentiment:', error);
-        }
-    }
-
-    // تابع اصلاح شده برای دریافت شاخص‌های صنعت
-    async fetchIndustryIndicators() {
-        try {
-            console.log('Fetching industry indicators...');
-            
-            // دریافت داده‌های واقعی از API های مختلف
-            const industryData = await this.fetchRealIndustryData();
-            
-            if (industryData) {
-                this.cryptoData.industryIndicators = industryData;
-                console.log('Industry indicators fetched successfully:', industryData);
-            } else {
-                // استفاده از داده‌های شبیه‌سازی شده در صورت عدم دسترسی
-                this.cryptoData.industryIndicators = this.generateSimulatedIndustryData();
-                console.log('Using simulated industry data');
-            }
-        } catch (error) {
-            console.error('Error fetching industry indicators:', error);
-            // استفاده از داده‌های شبیه‌سازی شده در صورت خطا
-            this.cryptoData.industryIndicators = this.generateSimulatedIndustryData();
-        }
-    }
-
-    // تابع جدید برای دریافت داده‌های واقعی صنعت
-    async fetchRealIndustryData() {
-        try {
-            // استفاده از CoinGecko API برای دریافت داده‌های صنعت
-            const globalResponse = await fetch('https://api.coingecko.com/api/v3/global');
-            
-            if (globalResponse.ok) {
-                const globalData = await globalResponse.json();
-                const data = globalData.data;
-                
-                // محاسبه شاخص فصل آلت‌کوین‌ها
-                const altcoinSeasonIndex = this.calculateAltcoinSeasonIndex(data);
-                
-                // تشخیص فاز چرخه بازار
-                const marketCyclePhase = this.determineMarketCyclePhase(data);
-                
-                return {
-                    altcoinSeasonIndex: altcoinSeasonIndex,
-                    marketCyclePhase: marketCyclePhase,
-                    totalMarketCap: data.total_market_cap.usd,
-                    totalVolume: data.total_volume.usd,
-                    bitcoinDominance: data.market_cap_percentage.btc,
-                    ethereumDominance: data.market_cap_percentage.eth,
-                    activeCryptocurrencies: data.active_cryptocurrencies,
-                    ongoingIcos: data.ongoing_icos,
-                    upcomingIcos: data.upcoming_icos,
-                    endedIcos: data.ended_icos,
-                    markets: data.markets,
-                    marketCapChangePercentage24h: data.market_cap_change_percentage_24h_usd
-                };
-            }
-        } catch (error) {
-            console.error('Error fetching real industry data:', error);
-            return null;
-        }
-    }
-
-    // تابع جدید برای محاسبه شاخص فصل آلت‌کوین‌ها
-    calculateAltcoinSeasonIndex(globalData) {
-        const btcDominance = globalData.market_cap_percentage.btc;
-        const ethDominance = globalData.market_cap_percentage.eth;
-        
-        // اگر تسلط بیت‌کوین زیر 40% باشد، فصل آلت‌کوین‌ها است
-        if (btcDominance < 40) {
-            return 85 + Math.random() * 15; // 85-100%
-        }
-        // اگر تسلط بیت‌کوین بین 40-50% باشد، فصل در حال شروع است
-        else if (btcDominance < 50) {
-            return 60 + Math.random() * 25; // 60-85%
-        }
-        // اگر تسلط بیت‌کوین بین 50-60% باشد، بازار متعادل است
-        else if (btcDominance < 60) {
-            return 30 + Math.random() * 30; // 30-60%
-        }
-        // اگر تسلط بیت‌کوین بالای 60% باشد، فصل بیت‌کوین است
-        else {
-            return Math.random() * 30; // 0-30%
-        }
-    }
-
-    // تابع جدید برای تشخیص فاز چرخه بازار
-    determineMarketCyclePhase(globalData) {
-        const marketCapChange = globalData.market_cap_change_percentage_24h_usd;
-        const fearGreedIndex = this.cryptoData.fearGreedIndex || 50;
-        
-        if (this.currentLanguage === 'fa') {
-            if (marketCapChange > 5 && fearGreedIndex > 75) {
-                return 'روند صعودی قوی 📈';
-            } else if (marketCapChange > 2 && fearGreedIndex > 60) {
-                return 'روند صعودی 📈';
-            } else if (marketCapChange > -2 && marketCapChange < 2) {
-                return 'بازار خنثی ➡️';
-            } else if (marketCapChange < -2 && fearGreedIndex < 40) {
-                return 'روند نزولی 📉';
-            } else if (marketCapChange < -5 && fearGreedIndex < 25) {
-                return 'روند نزولی قوی 📉';
-            } else {
-                return 'در حال انتقال 🔄';
-            }
-        } else {
-            if (marketCapChange > 5 && fearGreedIndex > 75) {
-                return 'Strong Bull Run 📈';
-            } else if (marketCapChange > 2 && fearGreedIndex > 60) {
-                return 'Bullish Trend 📈';
-            } else if (marketCapChange > -2 && marketCapChange < 2) {
-                return 'Neutral Market ➡️';
-            } else if (marketCapChange < -2 && fearGreedIndex < 40) {
-                return 'Bearish Trend 📉';
-            } else if (marketCapChange < -5 && fearGreedIndex < 25) {
-                return 'Strong Bear Market 📉';
-            } else {
-                return 'Transition Phase 🔄';
-            }
-        }
-    }
-
-    // تابع جدید برای تولید داده‌های شبیه‌سازی شده صنعت
-    generateSimulatedIndustryData() {
-        const currentDate = new Date();
-        
-        return {
-            altcoinSeasonIndex: 45 + Math.random() * 30, // 45-75%
-            marketCyclePhase: this.currentLanguage === 'fa' ? 'بازار خنثی ➡️' : 'Neutral Market ➡️',
-            totalMarketCap: 2500000000000 + Math.random() * 500000000000, // 2.5-3T
-            totalVolume: 80000000000 + Math.random() * 40000000000, // 80-120B
-            bitcoinDominance: 48 + Math.random() * 8, // 48-56%
-            ethereumDominance: 16 + Math.random() * 4, // 16-20%
-            activeCryptocurrencies: 13000 + Math.floor(Math.random() * 2000), // 13-15K
-            ongoingIcos: 15 + Math.floor(Math.random() * 10), // 15-25
-            upcomingIcos: 8 + Math.floor(Math.random() * 7), // 8-15
-            endedIcos: 120 + Math.floor(Math.random() * 30), // 120-150
-            markets: 600 + Math.floor(Math.random() * 100), // 600-700
-            marketCapChangePercentage24h: -2 + Math.random() * 4 // -2% to +2%
-        };
-    }
-
-    // تابع کمکی برای تشخیص فاز چرخه بازار
-    getMarketCyclePhase() {
-        const phases = [
-            this.currentLanguage === 'fa' ? 'انباشت اولیه' : 'Early Accumulation',
-            this.currentLanguage === 'fa' ? 'روند صعودی' : 'Bull Run',
-            this.currentLanguage === 'fa' ? 'توزیع' : 'Distribution',
-            this.currentLanguage === 'fa' ? 'روند نزولی' : 'Bear Market'
-        ];
-        return phases[Math.floor(Math.random() * phases.length)];
-    }
-
     async startAnalysis() {
         // دریافت تنظیمات
         this.apiKey = document.getElementById('apiKey').value;
-        this.cmcApiKey = document.getElementById('cmcApiKey')?.value || ''; // اضافه شده
         this.selectedModel = document.getElementById('model').value;
         this.selectedCrypto = document.getElementById('cryptocurrency').value;
         this.analysisType = document.querySelector('input[name="analysisType"]:checked').value;
@@ -646,23 +278,6 @@ class CryptoAnalyzer {
         try {
             // به‌روزرسانی وضعیت
             this.updateStatus(this.currentLanguage === 'fa' ? 
-                'در حال بررسی دسترسی به APIها...' : 
-                'Checking API accessibility...');
-            
-            // تست اتصال به CoinMarketCap API
-            if (this.cmcApiKey) {
-                this.cmcApiAvailable = await this.testCMCConnection();
-                if (!this.cmcApiAvailable) {
-                    console.warn('CMC API is not accessible, will use alternative data sources');
-                    this.updateStatus(this.currentLanguage === 'fa' ? 
-                        'API CoinMarketCap در دسترس نیست، استفاده از منابع جایگزین...' : 
-                        'CMC API unavailable, using alternative sources...');
-                    await this.delay(1000);
-                }
-            }
-
-            // به‌روزرسانی وضعیت
-            this.updateStatus(this.currentLanguage === 'fa' ? 
                 'در حال دریافت اطلاعات ارز...' : 
                 'Fetching currency information...');
             
@@ -676,14 +291,6 @@ class CryptoAnalyzer {
             
             // دریافت داده‌های واقعی از API های عمومی
             await this.fetchRealTimeData();
-            
-            // به‌روزرسانی وضعیت
-            this.updateStatus(this.currentLanguage === 'fa' ? 
-                'در حال دریافت اطلاعات پیشرفته بازار...' : 
-                'Fetching advanced market data...');
-            
-            // دریافت داده‌های پیشرفته از CoinMarketCap یا جایگزین‌ها
-            await this.fetchAdvancedMarketData();
             
             // به‌روزرسانی وضعیت
             this.updateStatus(this.currentLanguage === 'fa' ? 
@@ -703,8 +310,8 @@ class CryptoAnalyzer {
             
             // به‌روزرسانی وضعیت
             this.updateStatus(this.currentLanguage === 'fa' ? 
-                'در حال تحلیل هوشمند با داده‌های پیشرفته...' : 
-                'Performing AI analysis with advanced data...');
+                'در حال تحلیل هوشمند...' : 
+                'Performing AI analysis...');
             
             // تحلیل هوشمند
             const analysis = await this.performAIAnalysis();
@@ -712,218 +319,11 @@ class CryptoAnalyzer {
             // نمایش نتایج
             this.displayResults(analysis);
             
-            // نمایش وضعیت نهایی
-            this.showFinalStatus();
-            
         } catch (error) {
-            console.error('Error in analysis process:', error);
+            console.error('Error:', error);
             this.showError(this.currentLanguage === 'fa' ? 
-                'خطا در انجام تحلیل: ' + this.getUserFriendlyError(error) : 
-                'Analysis error: ' + this.getUserFriendlyError(error));
-        }
-    }
-
-    // تابع کمکی برای تاخیر
-    delay(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
-    }
-
-    // تابع کمکی برای تست اتصال CMC API
-    async testCMCConnection() {
-        if (!this.cmcApiKey) {
-            console.log('No CMC API key provided');
-            return false;
-        }
-        
-        for (let attempt = 1; attempt <= this.maxRetryAttempts; attempt++) {
-            try {
-                console.log(`Testing CMC API connection (attempt ${attempt}/${this.maxRetryAttempts})`);
-                
-                const testUrl = 'https://pro-api.coinmarketcap.com/v1/cryptocurrency/map?limit=1';
-                const headers = {
-                    'X-CMC_PRO_API_KEY': this.cmcApiKey,
-                    'Accept': 'application/json'
-                };
-                
-                let data;
-                if (this.useCORSProxies) {
-                    data = await this.makeCORSRequest(testUrl, headers);
-                } else {
-                    // اگر proxy غیرفعال است، مستقیماً تلاش کن
-                    const response = await fetch(testUrl, { headers });
-                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                    data = await response.json();
-                }
-                
-                if (data && data.data) {
-                    console.log('CMC API connection test successful');
-                    return true;
-                }
-                
-            } catch (error) {
-                console.warn(`CMC API test attempt ${attempt} failed:`, error);
-                
-                if (attempt < this.maxRetryAttempts) {
-                    console.log(`Retrying in ${this.retryDelay}ms...`);
-                    await this.delay(this.retryDelay);
-                }
-            }
-        }
-        
-        console.error('All CMC API connection attempts failed');
-        return false;
-    }
-
-    // تابع بهبود یافته برای دریافت داده‌های پیشرفته بازار
-    async fetchAdvancedMarketData() {
-        if (!this.cmcApiKey || !this.cmcApiAvailable) {
-            console.log('CMC API not available, using alternative data sources');
-            await this.fetchAllAlternativeData();
-            return;
-        }
-
-        try {
-            console.log('Fetching advanced data from CoinMarketCap...');
-            
-            // دریافت اطلاعات پیشرفته ارز
-            await this.fetchCryptoAdvancedMetrics();
-            
-            // دریافت شاخص‌های کلان بازار
-            await this.fetchMarketIndicators();
-            
-            // دریافت داده‌های احساسات بازار
-            await this.fetchMarketSentiment();
-            
-            // دریافت شاخص‌های صنعت
-            await this.fetchIndustryIndicators();
-            
-            console.log('Advanced market data fetched successfully from CMC');
-            
-        } catch (error) {
-            console.error('Error fetching advanced market data from CMC:', error);
-            
-            if (this.fallbackToAlternativeAPIs) {
-                console.log('Falling back to alternative data sources...');
-                await this.fetchAllAlternativeData();
-            } else {
-                throw error;
-            }
-        }
-    }
-
-    // تابع جدید برای دریافت تمام داده‌های جایگزین
-    async fetchAllAlternativeData() {
-        try {
-            console.log('Fetching all alternative data...');
-            
-            // دریافت داده‌های جایگزین از CoinGecko
-            await this.fetchAlternativeAdvancedData();
-            
-            // دریافت شاخص‌های جایگزین بازار
-            await this.fetchAlternativeMarketIndicators();
-            
-            // دریافت داده‌های احساسات جایگزین
-            await this.fetchAlternativeSentimentData();
-            
-            console.log('All alternative data fetched successfully');
-            
-        } catch (error) {
-            console.error('Error fetching all alternative data:', error);
-            // حتی اگر داده‌های جایگزین هم شکست خورد، با داده‌های پایه ادامه بده
-            // این خطا را نمی‌پرتابیم چون داده‌های پایه هنوز موجود هستند
-        }
-    }
-
-    // تابع جدید برای نمایش وضعیت نهایی
-    showFinalStatus() {
-        let statusMessage = '';
-        
-        if (this.cmcApiAvailable && this.cryptoData.cmcData) {
-            statusMessage = this.currentLanguage === 'fa' ? 
-                '✅ تحلیل با داده‌های پیشرفته CoinMarketCap تکمیل شد' : 
-                '✅ Analysis completed with advanced CoinMarketCap data';
-        } else if (this.cryptoData.cmcData) {
-            statusMessage = this.currentLanguage === 'fa' ? 
-                '✅ تحلیل با داده‌های جایگزین تکمیل شد' : 
-                '✅ Analysis completed with alternative data';
-        } else {
-            statusMessage = this.currentLanguage === 'fa' ? 
-                '✅ تحلیل با داده‌های پایه تکمیل شد' : 
-                '✅ Analysis completed with basic data';
-        }
-        
-        console.log(statusMessage);
-    }
-
-    // تابع کمکی برای نمایش خطاهای کاربرپسند
-    getUserFriendlyError(error) {
-        const errorMessage = error.message || error.toString();
-        
-        if (this.currentLanguage === 'fa') {
-            if (errorMessage.includes('CORS') || errorMessage.includes('cross-origin')) {
-                return 'مشکل در ارتباط با سرور. لطفاً از VPN استفاده کنید یا بعداً تلاش کنید.';
-            } else if (errorMessage.includes('API key') || errorMessage.includes('401')) {
-                return 'کلید API نامعتبر است. لطفاً کلید صحیح را وارد کنید.';
-            } else if (errorMessage.includes('rate limit') || errorMessage.includes('429')) {
-                return 'محدودیت درخواست. لطفاً چند دقیقه صبر کنید.';
-            } else if (errorMessage.includes('network') || errorMessage.includes('Network')) {
-                return 'مشکل در اتصال شبکه. لطفاً اتصال اینترنت خود را بررسی کنید.';
-            } else {
-                return errorMessage;
-            }
-        } else {
-            if (errorMessage.includes('CORS') || errorMessage.includes('cross-origin')) {
-                return 'Server connection issue. Please use VPN or try again later.';
-            } else if (errorMessage.includes('API key') || errorMessage.includes('401')) {
-                return 'Invalid API key. Please enter the correct key.';
-            } else if (errorMessage.includes('rate limit') || errorMessage.includes('429')) {
-                return 'Rate limit exceeded. Please wait a few minutes.';
-            } else if (errorMessage.includes('network') || errorMessage.includes('Network')) {
-                return 'Network connection issue. Please check your internet connection.';
-            } else {
-                return errorMessage;
-            }
-        }
-    }
-
-    // به‌روزرسانی تابع برای دریافت شاخص‌های جایگزین بازار
-    async fetchAlternativeMarketIndicators() {
-        try {
-            const responses = await Promise.allSettled([
-                // دریافت داده‌های جهانی از CoinGecko
-                fetch('https://api.coingecko.com/api/v3/global'),
-                // دریافت شاخص ترس و طمع
-                fetch('https://api.alternative.me/fng/')
-            ]);
-
-            // پردازش داده‌های جهانی
-            if (responses[0].status === 'fulfilled' && responses[0].value.ok) {
-                const globalData = await responses[0].value.json();
-                const data = globalData.data;
-                
-                this.cryptoData.marketIndicators = {
-                    bitcoinDominance: data.market_cap_percentage.btc,
-                    totalMarketCap: data.total_market_cap.usd,
-                    totalVolume24h: data.total_volume.usd,
-                    activeCryptocurrencies: data.active_cryptocurrencies,
-                    markets: data.markets
-                };
-                
-                // همچنین داده‌های صنعت را نیز پر کن
-                if (!this.cryptoData.industryIndicators) {
-                    this.cryptoData.industryIndicators = await this.fetchRealIndustryData();
-                }
-            }
-
-            // پردازش شاخص ترس و طمع
-            if (responses[1].status === 'fulfilled' && responses[1].value.ok) {
-                const fearGreedData = await responses[1].value.json();
-                this.cryptoData.fearGreedIndex = parseInt(fearGreedData.data[0].value);
-                this.cryptoData.fearGreedClassification = fearGreedData.data[0].value_classification;
-            }
-
-        } catch (error) {
-            console.error('Error fetching alternative market indicators:', error);
+                'خطا در انجام تحلیل: ' + error.message : 
+                'Analysis error: ' + error.message);
         }
     }
 
@@ -937,76 +337,138 @@ class CryptoAnalyzer {
     async fetchCryptoInfo() {
         // اطلاعات پایه ارزها
         const cryptoInfoDatabase = {
-            bitcoin: { symbol: 'BTC', name: this.currentLanguage === 'fa' ? 'بیت کوین' : 'Bitcoin', coingeckoId: 'bitcoin', tradingViewSymbol: 'BINANCE:BTCUSDT' },
-            ethereum: { symbol: 'ETH', name: this.currentLanguage === 'fa' ? 'اتریوم' : 'Ethereum', coingeckoId: 'ethereum', tradingViewSymbol: 'BINANCE:ETHUSDT' },
-            binancecoin: { symbol: 'BNB', name: this.currentLanguage === 'fa' ? 'بایننس کوین' : 'Binance Coin', coingeckoId: 'binancecoin', tradingViewSymbol: 'BINANCE:BNBUSDT' },
-            ripple: { symbol: 'XRP', name: this.currentLanguage === 'fa' ? 'ریپل' : 'Ripple', coingeckoId: 'ripple', tradingViewSymbol: 'BINANCE:XRPUSDT' },
-            solana: { symbol: 'SOL', name: this.currentLanguage === 'fa' ? 'سولانا' : 'Solana', coingeckoId: 'solana', tradingViewSymbol: 'BINANCE:SOLUSDT' },
-            cardano: { symbol: 'ADA', name: this.currentLanguage === 'fa' ? 'کاردانو' : 'Cardano', coingeckoId: 'cardano', tradingViewSymbol: 'BINANCE:ADAUSDT' },
-            dogecoin: { symbol: 'DOGE', name: this.currentLanguage === 'fa' ? 'دوج کوین' : 'Dogecoin', coingeckoId: 'dogecoin', tradingViewSymbol: 'BINANCE:DOGEUSDT' },
-            tron: { symbol: 'TRX', name: this.currentLanguage === 'fa' ? 'ترون' : 'Tron', coingeckoId: 'tron', tradingViewSymbol: 'BINANCE:TRXUSDT' },
-            polkadot: { symbol: 'DOT', name: this.currentLanguage === 'fa' ? 'پولکادات' : 'Polkadot', coingeckoId: 'polkadot', tradingViewSymbol: 'BINANCE:DOTUSDT' },
-            polygon: { symbol: 'MATIC', name: this.currentLanguage === 'fa' ? 'پالیگان' : 'Polygon', coingeckoId: 'matic-network', tradingViewSymbol: 'BINANCE:POLUSDT' },
-            litecoin: { symbol: 'LTC', name: this.currentLanguage === 'fa' ? 'لایت کوین' : 'Litecoin', coingeckoId: 'litecoin', tradingViewSymbol: 'BINANCE:LTCUSDT' },
-            chainlink: { symbol: 'LINK', name: this.currentLanguage === 'fa' ? 'چین لینک' : 'Chainlink', coingeckoId: 'chainlink', tradingViewSymbol: 'BINANCE:LINKUSDT' },
-            'bitcoin-cash': { symbol: 'BCH', name: this.currentLanguage === 'fa' ? 'بیت کوین کش' : 'Bitcoin Cash', coingeckoId: 'bitcoin-cash', tradingViewSymbol: 'BINANCE:BCHUSDT' },
-            'ethereum-classic': { symbol: 'ETC', name: this.currentLanguage === 'fa' ? 'اتریوم کلاسیک' : 'Ethereum Classic', coingeckoId: 'ethereum-classic', tradingViewSymbol: 'BINANCE:ETCUSDT' },
-            stellar: { symbol: 'XLM', name: this.currentLanguage === 'fa' ? 'استلار' : 'Stellar', coingeckoId: 'stellar', tradingViewSymbol: 'BINANCE:XLMUSDT' },
-            uniswap: { symbol: 'UNI', name: this.currentLanguage === 'fa' ? 'یونی‌سواپ' : 'Uniswap', coingeckoId: 'uniswap', tradingViewSymbol: 'BINANCE:UNIUSDT' },
-            toncoin: { symbol: 'TON', name: this.currentLanguage === 'fa' ? 'تون کوین' : 'Toncoin', coingeckoId: 'the-open-network', tradingViewSymbol: 'BINANCE:TONUSDT' },
-            'avalanche-2': { symbol: 'AVAX', name: this.currentLanguage === 'fa' ? 'آوالانچ' : 'Avalanche', coingeckoId: 'avalanche-2', tradingViewSymbol: 'BINANCE:AVAXUSDT' },
-            'shiba-inu': { symbol: 'SHIB', name: this.currentLanguage === 'fa' ? 'شیبا اینو' : 'Shiba Inu', coingeckoId: 'shiba-inu', tradingViewSymbol: 'BINANCE:SHIBUSDT' },
-            monero: { symbol: 'XMR', name: this.currentLanguage === 'fa' ? 'مونرو' : 'Monero', coingeckoId: 'monero', tradingViewSymbol: 'KUCOIN:XMRUSDT' },
-            'vechain': { symbol: 'VET', name: this.currentLanguage === 'fa' ? 'وی چین' : 'VeChain', coingeckoId: 'vechain', tradingViewSymbol: 'BINANCE:VETUSDT' },
-            'cosmos-hub': { symbol: 'ATOM', name: this.currentLanguage === 'fa' ? 'کازماس' : 'Cosmos', coingeckoId: 'cosmos', tradingViewSymbol: 'BINANCE:ATOMUSDT' },
-            'tezos': { symbol: 'XTZ', name: this.currentLanguage === 'fa' ? 'تزوس' : 'Tezos', coingeckoId: 'tezos', tradingViewSymbol: 'BINANCE:XTZUSDT' },
-            'leo-token': { symbol: 'LEO', name: this.currentLanguage === 'fa' ? 'لئو توکن' : 'LEO Token', coingeckoId: 'leo-token', tradingViewSymbol: 'OKX:LEOUSDT' },
-            'kucoin-shares': { symbol: 'KCS', name: this.currentLanguage === 'fa' ? 'کوکوین توکن' : 'KuCoin', coingeckoId: 'kucoin-shares', tradingViewSymbol: 'KUCOIN:KCSUSDT' },
-            'zcash': { symbol: 'ZEC', name: this.currentLanguage === 'fa' ? 'زی کش' : 'Zcash', coingeckoId: 'zcash', tradingViewSymbol: 'BINANCE:ZECUSDT' },
-            'pax-gold': { symbol: 'PAXG', name: this.currentLanguage === 'fa' ? 'پکس گلد' : 'PAX Gold', coingeckoId: 'pax-gold', tradingViewSymbol: 'BINANCE:PAXGUSDT' },
-            'tether-gold': { symbol: 'XAUT', name: this.currentLanguage === 'fa' ? 'تتر گلد' : 'Tether Gold', coingeckoId: 'tether-gold', tradingViewSymbol: 'XAUTUSDT' },
-            'chiliz': { symbol: 'CHZ', name: this.currentLanguage === 'fa' ? 'چیلیز' : 'Chiliz', coingeckoId: 'chiliz', tradingViewSymbol: 'BINANCE:CHZUSDT' },
-            'the-sandbox': { symbol: 'SAND', name: this.currentLanguage === 'fa' ? 'سندباکس' : 'The Sandbox', coingeckoId: 'the-sandbox', tradingViewSymbol: 'BINANCE:SANDUSDT' },
-            'near': { symbol: 'NEAR', name: this.currentLanguage === 'fa' ? 'نیر پروتکل' : 'NEAR Protocol', coingeckoId: 'near', tradingViewSymbol: 'BINANCE:NEARUSDT' },
-            'sui': { symbol: 'SUI', name: this.currentLanguage === 'fa' ? 'سویی' : 'Sui', coingeckoId: 'sui', tradingViewSymbol: 'BINANCE:SUIUSDT' },
-            'render-token': { symbol: 'RENDER', name: this.currentLanguage === 'fa' ? 'رندر توکن' : 'Render', coingeckoId: 'render-token', tradingViewSymbol: 'BINANCE:RENDERUSDT' },
-            'injective-protocol': { symbol: 'INJ', name: this.currentLanguage === 'fa' ? 'اینجکتیو' : 'Injective', coingeckoId: 'injective-protocol', tradingViewSymbol: 'BINANCE:INJUSDT' },
-            'stacks': { symbol: 'STX', name: this.currentLanguage === 'fa' ? 'استکس' : 'Stacks', coingeckoId: 'blockstack', tradingViewSymbol: 'BINANCE:STXUSDT' },
-            'celestia': { symbol: 'TIA', name: this.currentLanguage === 'fa' ? 'سلستیا' : 'Celestia', coingeckoId: 'celestia', tradingViewSymbol: 'OKX:TIAUSDT' },
-            'floki': { symbol: 'FLOKI', name: this.currentLanguage === 'fa' ? 'فلوکی' : 'FLOKI', coingeckoId: 'floki', tradingViewSymbol: 'BINANCE:FLOKIUSDT' },
-            'baby-doge-coin': { symbol: 'BABYDOGE', name: this.currentLanguage === 'fa' ? 'بیبی دوج' : 'Baby Doge Coin', coingeckoId: 'baby-doge-coin', tradingViewSymbol: 'OKX:BABYDOGEUSDT' },
-            'wanchain': { symbol: 'WAN', name: this.currentLanguage === 'fa' ? 'ون چین' : 'Wanchain', coingeckoId: 'wanchain', tradingViewSymbol: 'BINANCE:WANUSDT' },
-            electroneum: { symbol: 'ETN', name: this.currentLanguage === 'fa' ? 'الکترونیوم' : 'Electroneum', coingeckoId: 'electroneum', tradingViewSymbol: 'KUCOIN:ETNUSDT' },
-            'trust-wallet-token': { symbol: 'TWT', name: this.currentLanguage === 'fa' ? 'تراست ولت توکن' : 'Trust Wallet Token', coingeckoId: 'trust-wallet-token', tradingViewSymbol: 'BINANCE:TWTUSDT' },
-            'pepe': { symbol: 'PEPE', name: this.currentLanguage === 'fa' ? 'پپه' : 'Pepe', coingeckoId: 'pepe', tradingViewSymbol: 'BINANCE:PEPEUSDT' },
-            'dogs': { symbol: 'DOGS ', name: this.currentLanguage === 'fa' ? 'داگز' : 'Dogs', coingeckoId: 'dogs-2', tradingViewSymbol: 'BINANCE:DOGSUSDT' },
-            'sonic': { symbol: 'S', name: this.currentLanguage === 'fa' ? 'سونیک' : 'Sonic', coingeckoId: 'sonic-3', tradingViewSymbol: 'COINEX:SUSDT' },
-            'hyperliquid': { symbol: 'HYPE', name: this.currentLanguage === 'fa' ? 'هایپر لیکویید' : 'Hyperliquid', coingeckoId: 'hyperliquid', tradingViewSymbol: 'KUCOIN:HYPEUSDT' },
-            'pump-fun': { symbol: 'PUMP', name: this.currentLanguage === 'fa' ? 'پامپ فان' : 'Pump.fun', coingeckoId: 'pump-fun', tradingViewSymbol: 'BYBIT:PUMPUSDT' },
-            kusama: { symbol: 'KSM', name: this.currentLanguage === 'fa' ? 'کوزاما' : 'Kusama', coingeckoId: 'kusama', tradingViewSymbol: 'OKX:KSMUSDT' },
-            aave: { symbol: 'AAVE', name: this.currentLanguage === 'fa' ? 'آوه' : 'Aave', coingeckoId: 'aave', tradingViewSymbol: 'BINANCE:AAVEUSDT' },
-            aptos: { symbol: 'APT', name: this.currentLanguage === 'fa' ? 'آپتوس' : 'Aptos', coingeckoId: 'aptos', tradingViewSymbol: 'OKX:APTUSDT' },
-            'apex-token-2': { symbol: 'APEX', name: this.currentLanguage === 'fa' ? 'اپکس پروتکل' : 'ApeX Protocol', coingeckoId: 'apex-token-2', tradingViewSymbol: 'BYBIT:APEXUSDT' },
-            okb: { symbol: 'OKB', name: this.currentLanguage === 'fa' ? 'او کی بی' : 'OKB', coingeckoId: 'okb', tradingViewSymbol: 'OKX:OKBUSDT' },
-            notcoin: { symbol: 'NOT', name: this.currentLanguage === 'fa' ? 'نات کوین' : 'Notcoin', coingeckoId: 'notcoin', tradingViewSymbol: 'OKX:NOTUSDT' },
-            optimism: { symbol: 'OP', name: this.currentLanguage === 'fa' ? 'اپتیمیزم' : 'Optimism', coingeckoId: 'optimism', tradingViewSymbol: 'OKX:OPUSDT' },
-            decentraland: { symbol: 'MANA', name: this.currentLanguage === 'fa' ? 'دیسنترالند' : 'Decentraland', coingeckoId: 'decentraland', tradingViewSymbol: 'BINANCE:MANAUSDT' },
-            'internet-computer': { symbol: 'ICP', name: this.currentLanguage === 'fa' ? 'اینترنت کامپیوتر' : 'Internet Computer', coingeckoId: 'internet-computer', tradingViewSymbol: 'COINBASE:ICPUSDT' },
-            'curve-dao-token': { symbol: 'CRV', name: this.currentLanguage === 'fa' ? 'کرو دائو' : 'Curve DAO', coingeckoId: 'curve-dao-token', tradingViewSymbol: 'OKX:CRVUSDT' },
-            zora: { symbol: 'ZORA', name: this.currentLanguage === 'fa' ? 'زورا' : 'Zora', coingeckoId: 'zora', tradingViewSymbol: 'KUCOIN:ZORAUSDT' },
-            'ondo-finance': { symbol: 'ONDO', name: this.currentLanguage === 'fa' ? 'اوندو' : 'Ondo', coingeckoId: 'ondo-finance', tradingViewSymbol: 'KUCOIN:ONDOUSDT' },
-            'aster-2': { symbol: 'ASTER', name: this.currentLanguage === 'fa' ? 'آستار' : 'Aster', coingeckoId: 'aster-2', tradingViewSymbol: 'MEXC:ASTERUSDT' },
-            arbitrum: { symbol: 'ARB', name: this.currentLanguage === 'fa' ? 'آربیتروم' : 'Arbitrum', coingeckoId: 'arbitrum', tradingViewSymbol: 'KUCOIN:ARBUSDT' },
-            'pancakeswap-token': { symbol: 'CAKE', name: this.currentLanguage === 'fa' ? 'پنکیک سواپ' : 'PancakeSwap', coingeckoId: 'pancakeswap-token', tradingViewSymbol: 'CRYPTO:CAKEUSD' },
+            bitcoin: { symbol: 'BTC', name: this.currentLanguage === 'fa' ? 'بیت کوین' : 'Bitcoin', coingeckoId: 'bitcoin', coinpaprikaId: 'btc-bitcoin', tradingViewSymbol: 'BINANCE:BTCUSDT' },
+            ethereum: { symbol: 'ETH', name: this.currentLanguage === 'fa' ? 'اتریوم' : 'Ethereum', coingeckoId: 'ethereum', coinpaprikaId: 'eth-ethereum', tradingViewSymbol: 'BINANCE:ETHUSDT' },
+            binancecoin: { symbol: 'BNB', name: this.currentLanguage === 'fa' ? 'بایننس کوین' : 'Binance Coin', coingeckoId: 'binancecoin', coinpaprikaId: 'bnb-bnb', tradingViewSymbol: 'BINANCE:BNBUSDT' },
+            ripple: { symbol: 'XRP', name: this.currentLanguage === 'fa' ? 'ریپل' : 'Ripple', coingeckoId: 'ripple', coinpaprikaId: 'xrp-xrp', tradingViewSymbol: 'BINANCE:XRPUSDT' },
+            solana: { symbol: 'SOL', name: this.currentLanguage === 'fa' ? 'سولانا' : 'Solana', coingeckoId: 'solana', coinpaprikaId: 'sol-solana', tradingViewSymbol: 'BINANCE:SOLUSDT' },
+            cardano: { symbol: 'ADA', name: this.currentLanguage === 'fa' ? 'کاردانو' : 'Cardano', coingeckoId: 'cardano', coinpaprikaId: 'ada-cardano', tradingViewSymbol: 'BINANCE:ADAUSDT' },
+            dogecoin: { symbol: 'DOGE', name: this.currentLanguage === 'fa' ? 'دوج کوین' : 'Dogecoin', coingeckoId: 'dogecoin', coinpaprikaId: 'doge-dogecoin', tradingViewSymbol: 'BINANCE:DOGEUSDT' },
+            tron: { symbol: 'TRX', name: this.currentLanguage === 'fa' ? 'ترون' : 'Tron', coingeckoId: 'tron', coinpaprikaId: 'trx-tron', tradingViewSymbol: 'BINANCE:TRXUSDT' },
+            polkadot: { symbol: 'DOT', name: this.currentLanguage === 'fa' ? 'پولکادات' : 'Polkadot', coingeckoId: 'polkadot', coinpaprikaId: 'dot-polkadot', tradingViewSymbol: 'BINANCE:DOTUSDT' },
+            polygon: { symbol: 'MATIC', name: this.currentLanguage === 'fa' ? 'پالیگان' : 'Polygon', coingeckoId: 'matic-network', coinpaprikaId: 'matic-polygon', tradingViewSymbol: 'BINANCE:POLUSDT' },
+            litecoin: { symbol: 'LTC', name: this.currentLanguage === 'fa' ? 'لایت کوین' : 'Litecoin', coingeckoId: 'litecoin', coinpaprikaId: 'ltc-litecoin', tradingViewSymbol: 'BINANCE:LTCUSDT' },
+            chainlink: { symbol: 'LINK', name: this.currentLanguage === 'fa' ? 'چین لینک' : 'Chainlink', coingeckoId: 'chainlink', coinpaprikaId: 'link-chainlink', tradingViewSymbol: 'BINANCE:LINKUSDT' },
+            'bitcoin-cash': { symbol: 'BCH', name: this.currentLanguage === 'fa' ? 'بیت کوین کش' : 'Bitcoin Cash', coingeckoId: 'bitcoin-cash', coinpaprikaId: 'bch-bitcoin-cash', tradingViewSymbol: 'BINANCE:BCHUSDT' },
+            'ethereum-classic': { symbol: 'ETC', name: this.currentLanguage === 'fa' ? 'اتریوم کلاسیک' : 'Ethereum Classic', coingeckoId: 'ethereum-classic', coinpaprikaId: 'etc-ethereum-classic', tradingViewSymbol: 'BINANCE:ETCUSDT' },
+            stellar: { symbol: 'XLM', name: this.currentLanguage === 'fa' ? 'استلار' : 'Stellar', coingeckoId: 'stellar', coinpaprikaId: 'xlm-stellar', tradingViewSymbol: 'BINANCE:XLMUSDT' },
+            uniswap: { symbol: 'UNI', name: this.currentLanguage === 'fa' ? 'یونی‌سواپ' : 'Uniswap', coingeckoId: 'uniswap', coinpaprikaId: 'uni-uniswap', tradingViewSymbol: 'BINANCE:UNIUSDT' },
+            toncoin: { symbol: 'TON', name: this.currentLanguage === 'fa' ? 'تون کوین' : 'Toncoin', coingeckoId: 'the-open-network', coinpaprikaId: 'ton-toncoin', tradingViewSymbol: 'BINANCE:TONUSDT' },
+            'avalanche-2': { symbol: 'AVAX', name: this.currentLanguage === 'fa' ? 'آوالانچ' : 'Avalanche', coingeckoId: 'avalanche-2', coinpaprikaId: 'avax-avalanche', tradingViewSymbol: 'BINANCE:AVAXUSDT' },
+            'shiba-inu': { symbol: 'SHIB', name: this.currentLanguage === 'fa' ? 'شیبا اینو' : 'Shiba Inu', coingeckoId: 'shiba-inu', coinpaprikaId: 'shib-shiba-inu', tradingViewSymbol: 'BINANCE:SHIBUSDT' },
+            monero: { symbol: 'XMR', name: this.currentLanguage === 'fa' ? 'مونرو' : 'Monero', coingeckoId: 'monero', coinpaprikaId: 'xmr-monero', tradingViewSymbol: 'KUCOIN:XMRUSDT' },
+            'vechain': { symbol: 'VET', name: this.currentLanguage === 'fa' ? 'وی چین' : 'VeChain', coingeckoId: 'vechain', coinpaprikaId: 'vet-vechain', tradingViewSymbol: 'BINANCE:VETUSDT' },
+            'cosmos-hub': { symbol: 'ATOM', name: this.currentLanguage === 'fa' ? 'کازماس' : 'Cosmos', coingeckoId: 'cosmos', coinpaprikaId: 'atom-cosmos', tradingViewSymbol: 'BINANCE:ATOMUSDT' },
+            'tezos': { symbol: 'XTZ', name: this.currentLanguage === 'fa' ? 'تزوس' : 'Tezos', coingeckoId: 'tezos', coinpaprikaId: 'xtz-tezos', tradingViewSymbol: 'BINANCE:XTZUSDT' },
+            'leo-token': { symbol: 'LEO', name: this.currentLanguage === 'fa' ? 'لئو توکن' : 'LEO Token', coingeckoId: 'leo-token', coinpaprikaId: 'leo-leo-token', tradingViewSymbol: 'OKX:LEOUSDT' },
+            'kucoin-shares': { symbol: 'KCS', name: this.currentLanguage === 'fa' ? 'کوکوین توکن' : 'KuCoin', coingeckoId: 'kucoin-shares', coinpaprikaId: 'kcs-kucoin-token', tradingViewSymbol: 'KUCOIN:KCSUSDT' },
+            'zcash': { symbol: 'ZEC', name: this.currentLanguage === 'fa' ? 'زی کش' : 'Zcash', coingeckoId: 'zcash', coinpaprikaId: 'zec-zcash', tradingViewSymbol: 'BINANCE:ZECUSDT' },
+            'pax-gold': { symbol: 'PAXG', name: this.currentLanguage === 'fa' ? 'پکس گلد' : 'PAX Gold', coingeckoId: 'pax-gold', coinpaprikaId: 'paxg-pax-gold', tradingViewSymbol: 'BINANCE:PAXGUSDT' },
+            'tether-gold': { symbol: 'XAUT', name: this.currentLanguage === 'fa' ? 'تتر گلد' : 'Tether Gold', coingeckoId: 'tether-gold', coinpaprikaId: 'xaut-tether-gold', tradingViewSymbol: 'XAUTUSDT' },
+            'chiliz': { symbol: 'CHZ', name: this.currentLanguage === 'fa' ? 'چیلیز' : 'Chiliz', coingeckoId: 'chiliz', coinpaprikaId: 'chz-chiliz', tradingViewSymbol: 'BINANCE:CHZUSDT' },
+            'the-sandbox': { symbol: 'SAND', name: this.currentLanguage === 'fa' ? 'سندباکس' : 'The Sandbox', coingeckoId: 'the-sandbox', coinpaprikaId: 'sand-the-sandbox', tradingViewSymbol: 'BINANCE:SANDUSDT' },
+            'near': { symbol: 'NEAR', name: this.currentLanguage === 'fa' ? 'نیر پروتکل' : 'NEAR Protocol', coingeckoId: 'near', coinpaprikaId: 'near-near-protocol', tradingViewSymbol: 'BINANCE:NEARUSDT' },
+            'sui': { symbol: 'SUI', name: this.currentLanguage === 'fa' ? 'سویی' : 'Sui', coingeckoId: 'sui', coinpaprikaId: 'sui-sui', tradingViewSymbol: 'BINANCE:SUIUSDT' },
+            'render-token': { symbol: 'RENDER', name: this.currentLanguage === 'fa' ? 'رندر توکن' : 'Render', coingeckoId: 'render-token', coinpaprikaId: 'render-render', tradingViewSymbol: 'BINANCE:RENDERUSDT' },
+            'injective-protocol': { symbol: 'INJ', name: this.currentLanguage === 'fa' ? 'اینجکتیو' : 'Injective', coingeckoId: 'injective-protocol', coinpaprikaId: 'inj-injective-protocol', tradingViewSymbol: 'BINANCE:INJUSDT' },
+            'stacks': { symbol: 'STX', name: this.currentLanguage === 'fa' ? 'استکس' : 'Stacks', coingeckoId: 'blockstack', coinpaprikaId: 'stx-stacks', tradingViewSymbol: 'BINANCE:STXUSDT' },
+            'celestia': { symbol: 'TIA', name: this.currentLanguage === 'fa' ? 'سلستیا' : 'Celestia', coingeckoId: 'celestia', coinpaprikaId: 'tia-celestia', tradingViewSymbol: 'OKX:TIAUSDT' },
+            'floki': { symbol: 'FLOKI', name: this.currentLanguage === 'fa' ? 'فلوکی' : 'FLOKI', coingeckoId: 'floki', coinpaprikaId: 'floki-floki-inu', tradingViewSymbol: 'BINANCE:FLOKIUSDT' },
+            'baby-doge-coin': { symbol: 'BABYDOGE', name: this.currentLanguage === 'fa' ? 'بیبی دوج' : 'Baby Doge Coin', coingeckoId: 'baby-doge-coin', coinpaprikaId: 'babydoge-baby-doge-coin', tradingViewSymbol: 'OKX:BABYDOGEUSDT' },
+            'wanchain': { symbol: 'WAN', name: this.currentLanguage === 'fa' ? 'ون چین' : 'Wanchain', coingeckoId: 'wanchain', coinpaprikaId: 'wan-wanchain', tradingViewSymbol: 'BINANCE:WANUSDT' },
+            electroneum: { symbol: 'ETN', name: this.currentLanguage === 'fa' ? 'الکترونیوم' : 'Electroneum', coingeckoId: 'electroneum', coinpaprikaId: 'etn-electroneum', tradingViewSymbol: 'KUCOIN:ETNUSDT' },
+            'trust-wallet-token': { symbol: 'TWT', name: this.currentLanguage === 'fa' ? 'تراست ولت توکن' : 'Trust Wallet Token', coingeckoId: 'trust-wallet-token', coinpaprikaId: 'twt-trust-wallet-token', tradingViewSymbol: 'BINANCE:TWTUSDT' },
+            'pepe': { symbol: 'PEPE', name: this.currentLanguage === 'fa' ? 'پپه' : 'Pepe', coingeckoId: 'pepe', coinpaprikaId: 'pepe-pepe', tradingViewSymbol: 'BINANCE:PEPEUSDT' },
+            'dogs': { symbol: 'DOGS ', name: this.currentLanguage === 'fa' ? 'داگز' : 'Dogs', coingeckoId: 'dogs-2', coinpaprikaId: 'dogs-dogs', tradingViewSymbol: 'BINANCE:DOGSUSDT' },
+            'sonic': { symbol: 'S', name: this.currentLanguage === 'fa' ? 'سونیک' : 'Sonic', coingeckoId: 'sonic-3', coinpaprikaId: 's-sonic', tradingViewSymbol: 'COINEX:SUSDT' },
+            'hyperliquid': { symbol: 'HYPE', name: this.currentLanguage === 'fa' ? 'هایپر لیکویید' : 'Hyperliquid', coingeckoId: 'hyperliquid', coinpaprikaId: 'hype-hyperliquid', tradingViewSymbol: 'KUCOIN:HYPEUSDT' },
+            'pump-fun': { symbol: 'PUMP', name: this.currentLanguage === 'fa' ? 'پامپ فان' : 'Pump.fun', coingeckoId: 'pump-fun', coinpaprikaId: 'pump-pumpfun', tradingViewSymbol: 'BYBIT:PUMPUSDT' },
+            kusama: { symbol: 'KSM', name: this.currentLanguage === 'fa' ? 'کوزاما' : 'Kusama', coingeckoId: 'kusama', coinpaprikaId: 'ksm-kusama', tradingViewSymbol: 'OKX:KSMUSDT' },
+            aave: { symbol: 'AAVE', name: this.currentLanguage === 'fa' ? 'آوه' : 'Aave', coingeckoId: 'aave', coinpaprikaId: 'aave-new', tradingViewSymbol: 'BINANCE:AAVEUSDT' },
+            aptos: { symbol: 'APT', name: this.currentLanguage === 'fa' ? 'آپتوس' : 'Aptos', coingeckoId: 'aptos', coinpaprikaId: 'apt-aptos', tradingViewSymbol: 'OKX:APTUSDT' },
+            'apex-token-2': { symbol: 'APEX', name: this.currentLanguage === 'fa' ? 'اپکس پروتکل' : 'ApeX Protocol', coingeckoId: 'apex-token-2', coinpaprikaId: 'apxp-apex-protocol', tradingViewSymbol: 'BYBIT:APEXUSDT' },
+            okb: { symbol: 'OKB', name: this.currentLanguage === 'fa' ? 'او کی بی' : 'OKB', coingeckoId: 'okb', coinpaprikaId: 'okb-okb', tradingViewSymbol: 'OKX:OKBUSDT' },
+            notcoin: { symbol: 'NOT', name: this.currentLanguage === 'fa' ? 'نات کوین' : 'Notcoin', coingeckoId: 'notcoin', coinpaprikaId: 'not-notcoin', tradingViewSymbol: 'OKX:NOTUSDT' },
+            optimism: { symbol: 'OP', name: this.currentLanguage === 'fa' ? 'اپتیمیزم' : 'Optimism', coingeckoId: 'optimism', coinpaprikaId: 'op-optimism', tradingViewSymbol: 'OKX:OPUSDT' },
+            decentraland: { symbol: 'MANA', name: this.currentLanguage === 'fa' ? 'دیسنترالند' : 'Decentraland', coingeckoId: 'decentraland', coinpaprikaId: 'mana-decentraland', tradingViewSymbol: 'BINANCE:MANAUSDT' },
+            'internet-computer': { symbol: 'ICP', name: this.currentLanguage === 'fa' ? 'اینترنت کامپیوتر' : 'Internet Computer', coingeckoId: 'internet-computer', coinpaprikaId: 'icp-internet-computer', tradingViewSymbol: 'COINBASE:ICPUSDT' },
+            'curve-dao-token': { symbol: 'CRV', name: this.currentLanguage === 'fa' ? 'کرو دائو' : 'Curve DAO', coingeckoId: 'curve-dao-token', coinpaprikaId: 'crv-curve-dao-token', tradingViewSymbol: 'OKX:CRVUSDT' },
+            zora: { symbol: 'ZORA', name: this.currentLanguage === 'fa' ? 'زورا' : 'Zora', coingeckoId: 'zora', coinpaprikaId: 'zora-zora', tradingViewSymbol: 'KUCOIN:ZORAUSDT' },
+            'ondo-finance': { symbol: 'ONDO', name: this.currentLanguage === 'fa' ? 'اوندو' : 'Ondo', coingeckoId: 'ondo-finance', coinpaprikaId: 'ondo-ondo', tradingViewSymbol: 'KUCOIN:ONDOUSDT' },
+            'aster-2': { symbol: 'ASTER', name: this.currentLanguage === 'fa' ? 'آستار' : 'Aster', coingeckoId: 'aster-2', coinpaprikaId: 'aster-aster', tradingViewSymbol: 'MEXC:ASTERUSDT' },
+            arbitrum: { symbol: 'ARB', name: this.currentLanguage === 'fa' ? 'آربیتروم' : 'Arbitrum', coingeckoId: 'arbitrum', coinpaprikaId: 'arb-arbitrum', tradingViewSymbol: 'KUCOIN:ARBUSDT' },
+            'pancakeswap-token': { symbol: 'CAKE', name: this.currentLanguage === 'fa' ? 'پنکیک سواپ' : 'PancakeSwap', coingeckoId: 'pancakeswap-token', coinpaprikaId: 'cake-pancakeswap', tradingViewSymbol: 'CRYPTO:CAKEUSD' },
+            bittensor: { symbol: 'TAO', name: this.currentLanguage === 'fa' ? 'بیتنسور' : 'Bittensor', coingeckoId: 'bittensor', coinpaprikaId: 'tao-bittensor', tradingViewSymbol: 'MEXC:TAOUSDT' },
+            'story-2': { symbol: 'IP', name: this.currentLanguage === 'fa' ? 'استوری' : 'Story', coingeckoId: 'story-2', coinpaprikaId: 'ip-story', tradingViewSymbol: 'MEXC:IPUSDT' },
+            'binance-staked-sol': { symbol: 'BNSOL', name: this.currentLanguage === 'fa' ? 'بایننس استیکد سول' : 'Binance Staked SOL', coingeckoId: 'binance-staked-sol', coinpaprikaId: 'bnsol-binance-staked-sol', tradingViewSymbol: 'BINANCE:BNSOLUSDT' },
+            sky: { symbol: 'SKY', name: this.currentLanguage === 'fa' ? 'اسکای' : 'Sky', coingeckoId: 'sky', coinpaprikaId: 'sky-sky', tradingViewSymbol: 'OKX:SKYUSDT' },
+            'official-trump': { symbol: 'TRUMP', name: this.currentLanguage === 'fa' ? 'آفیشال ترامپ' : 'Official Trump', coingeckoId: 'official-trump', coinpaprikaId: 'sky-trump-official-trump', tradingViewSymbol: 'MEXC:TRUMPUSDT' },
+            sushi: { symbol: 'SUSHI', name: this.currentLanguage === 'fa' ? 'سوشی' : 'Sushi', coingeckoId: 'sushi', coinpaprikaId: 'sushi-sushi', tradingViewSymbol: 'BINANCE:SUSHIUSDT' },
+            harmony: { symbol: 'ONE', name: this.currentLanguage === 'fa' ? 'هارمونی' : 'Harmony', coingeckoId: 'harmony', coinpaprikaId: 'one-harmony', tradingViewSymbol: 'BINANCE:ONEUSDT' },
+            bonk: { symbol: 'BONK', name: this.currentLanguage === 'fa' ? 'بونک' : 'Bonk', coingeckoId: 'bonk', coinpaprikaId: 'bonk-bonk', tradingViewSymbol: 'BINANCE:BONKUSDT' },
+            neo: { symbol: 'NEO', name: this.currentLanguage === 'fa' ? 'نئو' : 'NEO', coingeckoId: 'neo', coinpaprikaId: 'neo-neo', tradingViewSymbol: 'BINANCE:NEOUSDT' },
+            plasma: { symbol: 'XPL', name: this.currentLanguage === 'fa' ? 'پلاسما' : 'Plasma', coingeckoId: 'plasma', coinpaprikaId: 'xpl-plasma', tradingViewSymbol: 'MEXC:XPLUSDT' },
+            'pudgy-penguins': { symbol: 'PENGU', name: this.currentLanguage === 'fa' ? 'پاجی پنگوئن' : 'Pudgy Penguins', coingeckoId: 'pudgy-penguins', coinpaprikaId: 'pengu-pudgy-penguins', tradingViewSymbol: 'MEXC:PENGUUSDT' },
+            jasmycoin: { symbol: 'JASMY', name: this.currentLanguage === 'fa' ? 'جسمی کوین' : 'JasmyCoin', coingeckoId: 'jasmycoin', coinpaprikaId: 'jasmy-jasmycoin', tradingViewSymbol: 'BINANCE:JASMYUSDT' },
+            'cheems-token': { symbol: 'CHEEMS', name: this.currentLanguage === 'fa' ? 'چیمز' : 'Cheems Token', coingeckoId: 'cheems-token', coinpaprikaId: 'cheems-cheems-cheemspet', tradingViewSymbol: 'MEXC:CHEEMSUSDT' },
+            linea: { symbol: 'LINEA', name: this.currentLanguage === 'fa' ? 'لینیا' : 'Linea', coingeckoId: 'linea', coinpaprikaId: 'linea-linea', tradingViewSymbol: 'BINANCE:LINEAUSDT' },
+            mitosis: { symbol: 'MITO', name: this.currentLanguage === 'fa' ? 'میتوسیس' : 'Mitosis', coingeckoId: 'mitosis', coinpaprikaId: 'mito-mitosis', tradingViewSymbol: 'BINANCE:MITOUSDT' },
+            'pyth-network': { symbol: 'PYTH', name: this.currentLanguage === 'fa' ? 'پایت نتورک' : 'Pyth Network', coingeckoId: 'pyth-network', coinpaprikaId: 'pyth-pyth-network', tradingViewSymbol: 'BINANCE:PYTHUSDT' },
+            starknet: { symbol: 'STRK', name: this.currentLanguage === 'fa' ? 'استارک نت' : 'Starknet', coingeckoId: 'starknet', coinpaprikaId: 'strk-starknet', tradingViewSymbol: 'BINANCE:STRKUSDT' },
+            avantis: { symbol: 'AVNT', name: this.currentLanguage === 'fa' ? 'آوانتیس' : 'Avantis', coingeckoId: 'avantis', coinpaprikaId: 'avantis', tradingViewSymbol: 'OKX:AVNTUSDT' },
+            'smooth-love-potion': { symbol: 'SLP', name: this.currentLanguage === 'fa' ? 'اسموت لاو پوشن' : 'Smooth Love Potion', coingeckoId: 'smooth-love-potion', coinpaprikaId: 'slp-smooth-love-potion', tradingViewSymbol: 'OKX:SLPUSDT' },
+            fasttoken: { symbol: 'FTN', name: this.currentLanguage === 'fa' ? 'فست توکن' : 'Fasttoken', coingeckoId: 'fasttoken', coinpaprikaId: 'ftn-fasttoken', tradingViewSymbol: 'MEXC:FTNUSDT' },
+            dash: { symbol: 'DASH', name: this.currentLanguage === 'fa' ? 'دش' : 'Dash', coingeckoId: 'dash', coinpaprikaId: 'dash-dash', tradingViewSymbol: 'BINANCE:DASHUSDT' },
+            'reserve-rights-token': { symbol: 'RSR', name: this.currentLanguage === 'fa' ? 'ریورس رایت' : 'Reserve Rights', coingeckoId: 'reserve-rights-token', coinpaprikaId: 'rsr-reserve-rights', tradingViewSymbol: 'KUCOIN:RSRUSDT' },
+            digibyte: { symbol: 'DGB', name: this.currentLanguage === 'fa' ? 'دیجی بایت' : 'DigiByte', coingeckoId: 'digibyte', coinpaprikaId: 'dgb-digibyte', tradingViewSymbol: 'KUCOIN:DGBUSDT' },
+            audius: { symbol: 'AUDIO', name: this.currentLanguage === 'fa' ? 'آدیوس' : 'Audius', coingeckoId: 'audius', coinpaprikaId: 'audio-audius', tradingViewSymbol: 'KUCOIN:AUDIOUSDT' },
+            'x-empire': { symbol: 'X', name: this.currentLanguage === 'fa' ? 'ایکس امپایر' : 'X Empire', coingeckoId: 'x-empire', coinpaprikaId: 'x-x-empire', tradingViewSymbol: 'KUCOIN:XUSDT' },
+            kava: { symbol: 'KAVA', name: this.currentLanguage === 'fa' ? 'کاوا' : 'Kava', coingeckoId: 'kava', coinpaprikaId: 'kava-kava', tradingViewSymbol: 'BINANCE:KAVAUSDT' },
+            stepn: { symbol: 'GMT', name: this.currentLanguage === 'fa' ? 'استپن' : 'Stepn', coingeckoId: 'stepn', coinpaprikaId: 'gmt-gmt', tradingViewSymbol: 'OKX:GMTUSDT' },
+            dogwifhat: { symbol: 'WIF', name: this.currentLanguage === 'fa' ? 'داگ ویف هت' : 'dogwifhat', coingeckoId: 'dogwifhat', coinpaprikaId: 'wif-dogwifhat', tradingViewSymbol: 'OKX:WIFUSDT' },
+            'sei-network': { symbol: 'SEI', name: this.currentLanguage === 'fa' ? 'سی نتورک' : 'Sei', coingeckoId: 'sei-network', coinpaprikaId: 'sei-sei', tradingViewSymbol: 'BINANCE:SEIUSDT' },
+            syrup: { symbol: 'SYRUP', name: this.currentLanguage === 'fa' ? 'سیراپ' : 'Syrup', coingeckoId: 'syrup', coinpaprikaId: 'syrup-syrup-token', tradingViewSymbol: 'BINANCE:SYRUPUSDT' },
+            altlayer: { symbol: 'ALT', name: this.currentLanguage === 'fa' ? 'آلت لیر' : 'AltLayer', coingeckoId: 'altlayer', coinpaprikaId: 'alt-altlayer', tradingViewSymbol: 'KUCOIN:KALTUSDT' },
         };
 
         this.cryptoInfo = cryptoInfoDatabase[this.selectedCrypto] || cryptoInfoDatabase.bitcoin;
         console.log('Selected crypto info:', this.cryptoInfo);
     }
 
-async fetchRealTimeData() {
+    async fetchRealTimeData() {
         try {
-            // دریافت داده‌های لحظه‌ای از CoinGecko API (رایگان و بدون نیاز به API Key)
+            // ابتدا تلاش برای دریافت داده‌ها از CoinGecko API (همیشه در دسترس)
+            const geckoData = await this.fetchFromCoinGecko();
+            
+            // سپس تلاش برای دریافت داده‌های تکمیلی از CoinPaprika (در صورت امکان)
+            try {
+                const paprikaData = await this.fetchFromCoinPaprika();
+                
+                // ادغام داده‌ها
+                this.cryptoData = {
+                    ...geckoData,
+                    // اگر داده‌های CoinPaprika در دسترس بود، از آن‌ها استفاده کن
+                    exchangeData: paprikaData.exchangeData || geckoData.exchangeData,
+                    circulatingSupply: paprikaData.circulatingSupply || geckoData.circulatingSupply,
+                    maxSupply: paprikaData.maxSupply || geckoData.maxSupply,
+                };
+            } catch (paprikaError) {
+                console.warn('Could not fetch data from CoinPaprika, using CoinGecko data only:', paprikaError.message);
+                this.cryptoData = geckoData;
+            }
+
+            console.log('Real-time data fetched:', this.cryptoData);
+
+        } catch (error) {
+            console.error('Error fetching real-time data:', error);
+            throw new Error('خطا در دریافت داده‌های لحظه‌ای');
+        }
+    }
+
+    // تابع جدید برای دریافت داده‌ها از CoinGecko
+    async fetchFromCoinGecko() {
+        try {
+            // دریافت داده‌های لحظه‌ای از CoinGecko API
             const response = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${this.cryptoInfo.coingeckoId}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true`);
             
             if (!response.ok) {
@@ -1021,9 +483,9 @@ async fetchRealTimeData() {
             }
 
             // دریافت داده‌های تاریخی برای محاسبات تکنیکال
-            const historicalData = await this.fetchHistoricalData();
+            const historicalData = await this.fetchHistoricalDataFromCoinGecko();
 
-            this.cryptoData = {
+            return {
                 symbol: this.cryptoInfo.symbol,
                 name: this.cryptoInfo.name,
                 price: cryptoData.usd,
@@ -1031,14 +493,101 @@ async fetchRealTimeData() {
                 volume24h: cryptoData.usd_24h_vol || 0,
                 marketCap: cryptoData.usd_market_cap || 0,
                 historicalData: historicalData,
+                exchangeData: [], // CoinGecko این اطلاعات را ارائه نمی‌دهد
+                circulatingSupply: null, // نیاز به API جداگانه دارد
+                maxSupply: null, // نیاز به API جداگانه دارد
                 lastUpdated: Date.now()
             };
 
-            console.log('Real-time data fetched:', this.cryptoData);
+        } catch (error) {
+            console.error('Error fetching from CoinGecko:', error);
+            throw error;
+        }
+    }
+
+    // تابع جدید برای دریافت داده‌ها از CoinPaprika (با مدیریت خطا)
+    async fetchFromCoinPaprika() {
+        try {
+            // دریافت داده‌های لحظه‌ای از CoinPaprika API
+            const response = await fetch(`https://api.coinpaprika.com/v1/tickers/${this.cryptoInfo.coinpaprikaId}`);
+            
+            if (!response.ok) {
+                throw new Error('خطا در دریافت داده‌ها از CoinPaprika');
+            }
+
+            const data = await response.json();
+            
+            // دریافت داده‌های صرافی‌ها
+            let exchangeData = [];
+            try {
+                const exchangeResponse = await fetch(`https://api.coinpaprika.com/v1/coins/${this.cryptoInfo.coinpaprikaId}/exchanges`);
+                if (exchangeResponse.ok) {
+                    const exchanges = await exchangeResponse.json();
+                    exchangeData = exchanges.slice(0, 10).map(exchange => ({
+                        name: exchange.name,
+                        pair: exchange.pair,
+                        volume: exchange.quotes.USD.volume_24h,
+                        price: exchange.quotes.USD.price
+                    }));
+                }
+            } catch (exchangeError) {
+                console.warn('Could not fetch exchange data from CoinPaprika:', exchangeError.message);
+            }
+
+            return {
+                exchangeData: exchangeData,
+                circulatingSupply: data.circulating_supply,
+                maxSupply: data.max_supply
+            };
 
         } catch (error) {
-            console.error('Error fetching real-time data:', error);
-            throw new Error('خطا در دریافت داده‌های لحظه‌ای');
+            console.error('Error fetching from CoinPaprika:', error);
+            throw error;
+        }
+    }
+
+    // تابع جدید برای دریافت داده‌های تاریخی از CoinGecko
+    async fetchHistoricalDataFromCoinGecko() {
+        try {
+            // دریافت داده‌های تاریخی 30 روزه از CoinGecko
+            const endDate = Math.floor(Date.now() / 1000);
+            const startDate = endDate - (30 * 24 * 60 * 60); // 30 روز قبل
+
+            const response = await fetch(`https://api.coingecko.com/api/v3/coins/${this.cryptoInfo.coingeckoId}/market_chart/range?vs_currency=usd&from=${startDate}&to=${endDate}`);
+            
+            if (!response.ok) {
+                throw new Error('خطا در دریافت داده‌های تاریخی');
+            }
+
+            const data = await response.json();
+            
+            // تبدیل داده‌ها به فرمت مورد نیاز با OHLC
+            const ohlcData = [];
+            
+            // تبدیل داده‌های قیمت به فرمت OHLC
+            for (let i = 0; i < data.prices.length; i++) {
+                const timestamp = data.prices[i][0];
+                const price = data.prices[i][1];
+                const volume = data.total_volumes[i] ? data.total_volumes[i][1] : 0;
+                
+                // برای سادگی، از قیمت به عنوان Open, High, Low, Close استفاده می‌کنیم
+                // در یک پیاده‌سازی واقعی، باید از API دیگری که داده‌های OHLC واقعی ارائه می‌دهد استفاده کرد
+                ohlcData.push({
+                    date: new Date(timestamp).toISOString().split('T')[0],
+                    open: price,
+                    high: price * 1.02, // شبیه‌سازی 2% نوسان
+                    low: price * 0.98,  // شبیه‌سازی 2% نوسان
+                    close: price,
+                    volume: volume
+                });
+            }
+            
+            return ohlcData;
+
+        } catch (error) {
+            console.error('Error fetching historical data:', error);
+            // در صورت خطا، داده‌های شبیه‌سازی شده برمی‌گردانیم
+            return this.generateSimulatedHistoricalData();
         }
     }
 
@@ -1075,42 +624,387 @@ async fetchRealTimeData() {
         const basePrice = this.cryptoData.price || 100;
         const endDate = new Date();
         
+        // تولید داده‌های شبیه‌سازی شده با نوسانات واقعی‌تر
+        let currentPrice = basePrice * 0.95; // شروع از 5% پایین‌تر
+        
         for (let i = 29; i >= 0; i--) {
             const date = new Date(endDate);
             date.setDate(date.getDate() - i);
             
-            // شبیه‌سازی نوسانات قیمت
-            const randomChange = (Math.random() - 0.5) * 0.1; // ±5%
-            const price = basePrice * (1 + randomChange);
+            // شبیه‌سازی نوسانات قیمت با روند کلی صعودی
+            const trendFactor = 1 + (0.01 * (29 - i) / 29); // روند صعودی تدریجی
+            const randomChange = (Math.random() - 0.48) * 0.08; // کمی تمایل به صعودی
+            const price = currentPrice * (1 + randomChange) * trendFactor;
+            
+            // محاسبه OHLC بر اساس قیمت
+            const volatility = price * 0.03; // 3% نوسان
+            const open = currentPrice;
+            const close = price;
+            const high = Math.max(open, close) + (Math.random() * volatility);
+            const low = Math.min(open, close) - (Math.random() * volatility);
             
             data.push({
                 date: date.toISOString().split('T')[0],
-                price: price,
-                volume: Math.random() * 1000000000
+                open: open,
+                high: high,
+                low: low,
+                close: close,
+                volume: Math.random() * 1000000000 + 500000000 // حجم معاملات تصادفی
             });
+            
+            currentPrice = price;
         }
         
         return data;
     }
 
     async calculateTechnicalIndicators() {
-        const prices = this.cryptoData.historicalData.map(d => d.price);
+        // اطمینان از وجود داده‌های تاریخی
+        if (!this.cryptoData.historicalData || this.cryptoData.historicalData.length === 0) {
+            console.warn('No historical data available, generating simulated data');
+            this.cryptoData.historicalData = this.generateSimulatedHistoricalData();
+        }
         
-        // محاسبه RSI
+        const closes = this.cryptoData.historicalData.map(d => d.close);
+        const volumes = this.cryptoData.historicalData.map(d => d.volume || 0);
+        const highs = this.cryptoData.historicalData.map(d => d.high);
+        const lows = this.cryptoData.historicalData.map(d => d.low);
+        const opens = this.cryptoData.historicalData.map(d => d.open);
+        
+        // محاسبه اندیکاتورهای اصلی
         this.cryptoData.technicalIndicators = {
-            rsi: this.calculateRSI(prices),
-            macd: this.calculateMACD(prices),
-            sma20: this.calculateSMA(prices, 20),
-            sma50: this.calculateSMA(prices, 50),
-            ema12: this.calculateEMA(prices, 12),
-            ema26: this.calculateEMA(prices, 26)
+            rsi: this.calculateRSI(closes),
+            macd: this.calculateMACD(closes),
+            sma20: this.calculateSMA(closes, 20),
+            sma50: this.calculateSMA(closes, 50),
+            ema12: this.calculateEMA(closes, 12),
+            ema26: this.calculateEMA(closes, 26),
+            // اندیکاتورهای جدید
+            bollingerBands: this.calculateBollingerBands(closes),
+            stochastic: this.calculateStochastic(highs, lows, closes),
+            adx: this.calculateADX(highs, lows, closes),
+            atr: this.calculateATR(highs, lows, closes),
+            obv: this.calculateOBV(closes, volumes),
+            vwap: this.calculateVWAP(closes, volumes),
+            ichimoku: this.calculateIchimoku(highs, lows, closes),
+            fibonacci: this.calculateFibonacciRetracement(closes),
+            volumeProfile: this.calculateVolumeProfile(closes, volumes)
         };
 
-        // محاسبه سطوح حمایت و مقاومت با الگوریتم بهبودیافته
-        this.cryptoData.supportLevels = this.calculateSupportLevels(prices);
-        this.cryptoData.resistanceLevels = this.calculateResistanceLevels(prices);
+        // محاسبه سطوح حمایت و مقاومت با تفکیک زمانی
+        this.cryptoData.supportLevelsShort = this.calculateSupportLevels(closes, 'short');
+        this.cryptoData.resistanceLevelsShort = this.calculateResistanceLevels(closes, 'short');
+        this.cryptoData.supportLevelsLong = this.calculateSupportLevels(closes, 'long');
+        this.cryptoData.resistanceLevelsLong = this.calculateResistanceLevels(closes, 'long');
 
         console.log('Technical indicators calculated:', this.cryptoData.technicalIndicators);
+    }
+
+    // تابع جدید برای محاسبه باندهای بولینگر
+    calculateBollingerBands(prices, period = 20, stdDev = 2) {
+        if (prices.length < period) return { upper: 0, middle: 0, lower: 0 };
+
+        const middle = this.calculateSMA(prices, period);
+        const recentPrices = prices.slice(-period);
+        
+        // محاسبه انحراف معیار
+        const variance = recentPrices.reduce((sum, price) => {
+            return sum + Math.pow(price - middle, 2);
+        }, 0) / period;
+        
+        const standardDeviation = Math.sqrt(variance);
+        
+        return {
+            upper: this.formatCalculationNumber(middle + (standardDeviation * stdDev)),
+            middle: this.formatCalculationNumber(middle),
+            lower: this.formatCalculationNumber(middle - (standardDeviation * stdDev)),
+            bandwidth: this.formatCalculationNumber((standardDeviation * 2 * stdDev) / middle * 100)
+        };
+    }
+
+    // تابع جدید برای محاسبه استوکاستیک
+    calculateStochastic(highs, lows, closes, kPeriod = 14, dPeriod = 3) {
+        if (closes.length < kPeriod) return { k: 50, d: 50 };
+
+        const recentHighs = highs.slice(-kPeriod);
+        const recentLows = lows.slice(-kPeriod);
+        const currentClose = closes[closes.length - 1];
+        
+        const highestHigh = Math.max(...recentHighs);
+        const lowestLow = Math.min(...recentLows);
+        
+        const k = ((currentClose - lowestLow) / (highestHigh - lowestLow)) * 100;
+        
+        // محاسبه %D که میانگین متحرک %K است
+        const dValues = [];
+        for (let i = 0; i < dPeriod; i++) {
+            if (closes.length - i - kPeriod >= 0) {
+                const periodHighs = highs.slice(-(kPeriod + i), -i);
+                const periodLows = lows.slice(-(kPeriod + i), -i);
+                const periodClose = closes[closes.length - 1 - i];
+                
+                const periodHighestHigh = Math.max(...periodHighs);
+                const periodLowestLow = Math.min(...periodLows);
+                
+                dValues.push(((periodClose - periodLowestLow) / (periodHighestHigh - periodLowestLow)) * 100);
+            }
+        }
+        
+        const d = dValues.length > 0 ? dValues.reduce((sum, val) => sum + val, 0) / dValues.length : k;
+        
+        return {
+            k: this.formatCalculationNumber(k),
+            d: this.formatCalculationNumber(d)
+        };
+    }
+
+    // تابع جدید برای محاسبه شاخص جهت‌گیری میانگین (ADX)
+    calculateADX(highs, lows, closes, period = 14) {
+        if (closes.length < period + 1) return 0;
+
+        let plusDM = 0;
+        let minusDM = 0;
+        let sumTR = 0;
+
+        // محاسبه برای دوره اخیر
+        for (let i = closes.length - period; i < closes.length; i++) {
+            const upMove = highs[i] - highs[i - 1];
+            const downMove = lows[i - 1] - lows[i];
+            
+            if (upMove > downMove && upMove > 0) {
+                plusDM += upMove;
+            } else {
+                plusDM += 0;
+            }
+            
+            if (downMove > upMove && downMove > 0) {
+                minusDM += downMove;
+            } else {
+                minusDM += 0;
+            }
+            
+            const highLow = highs[i] - lows[i];
+            const highClose = Math.abs(highs[i] - closes[i - 1]);
+            const lowClose = Math.abs(lows[i] - closes[i - 1]);
+            
+            sumTR += Math.max(highLow, highClose, lowClose);
+        }
+        
+        const plusDI = (plusDM / sumTR) * 100;
+        const minusDI = (minusDM / sumTR) * 100;
+        const dx = Math.abs(plusDI - minusDI) / (plusDI + minusDI) * 100;
+        
+        return this.formatCalculationNumber(dx);
+    }
+
+    // تابع جدید برای محاسبه میانگین واقعی دامنه (ATR)
+    calculateATR(highs, lows, closes, period = 14) {
+        if (closes.length < period + 1) return 0;
+
+        let sumTR = 0;
+
+        // محاسبه برای دوره اخیر
+        for (let i = closes.length - period; i < closes.length; i++) {
+            const highLow = highs[i] - lows[i];
+            const highClose = Math.abs(highs[i] - closes[i - 1]);
+            const lowClose = Math.abs(lows[i] - closes[i - 1]);
+            
+            sumTR += Math.max(highLow, highClose, lowClose);
+        }
+        
+        return this.formatCalculationNumber(sumTR / period);
+    }
+
+    // تابع جدید برای محاسبه حجم تعادل (OBV)
+    calculateOBV(closes, volumes) {
+        if (closes.length < 2 || volumes.length < 2) return 0;
+
+        let obv = 0;
+        
+        // محاسبه برای دوره اخیر
+        for (let i = 1; i < closes.length; i++) {
+            if (closes[i] > closes[i - 1]) {
+                obv += volumes[i] || 0;
+            } else if (closes[i] < closes[i - 1]) {
+                obv -= volumes[i] || 0;
+            }
+            // اگر قیمت مساوی باشد، OBV تغییر نمی‌کند
+        }
+        
+        return this.formatCalculationNumber(obv);
+    }
+
+    // تابع جدید برای محاسبه میانگین وزنی حجم (VWAP)
+    calculateVWAP(prices, volumes) {
+        if (prices.length === 0 || volumes.length === 0) return 0;
+
+        let totalValue = 0;
+        let totalVolume = 0;
+        
+        for (let i = 0; i < prices.length; i++) {
+            totalValue += prices[i] * (volumes[i] || 0);
+            totalVolume += volumes[i] || 0;
+        }
+        
+        return totalVolume > 0 ? this.formatCalculationNumber(totalValue / totalVolume) : 0;
+    }
+
+    // تابع جدید برای محاسبه ابر ایچیموکو
+    calculateIchimoku(highs, lows, closes, conversionPeriod = 9, basePeriod = 26, laggingSpanPeriod = 52, displacement = 26) {
+        if (closes.length < laggingSpanPeriod) {
+            return {
+                conversionLine: 0,
+                baseLine: 0,
+                leadingSpanA: 0,
+                leadingSpanB: 0,
+                laggingSpan: 0
+            };
+        }
+
+        // محاسبه خط تبدیل (Tenkan-sen)
+        let conversionHighs = [];
+        let conversionLows = [];
+        
+        for (let i = closes.length - conversionPeriod; i < closes.length; i++) {
+            conversionHighs.push(highs[i]);
+            conversionLows.push(lows[i]);
+        }
+        
+        const conversionLine = (Math.max(...conversionHighs) + Math.min(...conversionLows)) / 2;
+        
+        // محاسبه خط پایه (Kijun-sen)
+        let baseHighs = [];
+        let baseLows = [];
+        
+        for (let i = closes.length - basePeriod; i < closes.length; i++) {
+            baseHighs.push(highs[i]);
+            baseLows.push(lows[i]);
+        }
+        
+        const baseLine = (Math.max(...baseHighs) + Math.min(...baseLows)) / 2;
+        
+        // محاسبه پیشرو A (Senkou Span A)
+        const leadingSpanA = (conversionLine + baseLine) / 2;
+        
+        // محاسبه پیشرو B (Senkou Span B)
+        let laggingHighs = [];
+        let laggingLows = [];
+        
+        for (let i = closes.length - laggingSpanPeriod; i < closes.length; i++) {
+            laggingHighs.push(highs[i]);
+            laggingLows.push(lows[i]);
+        }
+        
+        const leadingSpanB = (Math.max(...laggingHighs) + Math.min(...laggingLows)) / 2;
+        
+        // محاسبه تأخیری (Chikou Span)
+        const laggingSpan = closes.length > displacement ? closes[closes.length - displacement] : closes[0];
+        
+        return {
+            conversionLine: this.formatCalculationNumber(conversionLine),
+            baseLine: this.formatCalculationNumber(baseLine),
+            leadingSpanA: this.formatCalculationNumber(leadingSpanA),
+            leadingSpanB: this.formatCalculationNumber(leadingSpanB),
+            laggingSpan: this.formatCalculationNumber(laggingSpan)
+        };
+    }
+
+    // تابع جدید برای محاسبه سطوح بازگشت فیبوناچی
+    calculateFibonacciRetracement(prices) {
+        if (prices.length < 2) return { high: 0, low: 0, levels: [] };
+
+        const recentPrices = prices.slice(-100); // استفاده از 100 قیمت اخیر
+        const high = Math.max(...recentPrices);
+        const low = Math.min(...recentPrices);
+        const diff = high - low;
+        
+        // سطوح استاندارد فیبوناچی
+        const fibonacciLevels = [
+            { level: 0, price: high },
+            { level: 0.236, price: high - (diff * 0.236) },
+            { level: 0.382, price: high - (diff * 0.382) },
+            { level: 0.5, price: high - (diff * 0.5) },
+            { level: 0.618, price: high - (diff * 0.618) },
+            { level: 0.786, price: high - (diff * 0.786) },
+            { level: 1, price: low }
+        ];
+        
+        return {
+            high: this.formatCalculationNumber(high),
+            low: this.formatCalculationNumber(low),
+            levels: fibonacciLevels.map(item => ({
+                level: item.level,
+                price: this.formatCalculationNumber(item.price)
+            }))
+        };
+    }
+
+    // تابع جدید برای محاسبه پروفایل حجم
+    calculateVolumeProfile(prices, volumes, bins = 20) {
+        if (prices.length === 0 || volumes.length === 0) return { levels: [], poc: 0, vah: 0, val: 0 };
+
+        const high = Math.max(...prices);
+        const low = Math.min(...prices);
+        const binSize = (high - low) / bins;
+        
+        // ایجاد سطوح قیمت
+        const priceLevels = [];
+        for (let i = 0; i < bins; i++) {
+            const levelLow = low + (i * binSize);
+            const levelHigh = low + ((i + 1) * binSize);
+            const levelPrice = (levelLow + levelHigh) / 2;
+            
+            let totalVolume = 0;
+            
+            // محاسبه حجم در این سطح قیمت
+            for (let j = 0; j < prices.length; j++) {
+                if (prices[j] >= levelLow && prices[j] <= levelHigh) {
+                    totalVolume += volumes[j] || 0;
+                }
+            }
+            
+            priceLevels.push({
+                price: this.formatCalculationNumber(levelPrice),
+                volume: totalVolume
+            });
+        }
+        
+        // مرتب‌سازی سطوح بر اساس حجم
+        priceLevels.sort((a, b) => b.volume - a.volume);
+        
+        // پیدا کردن Point of Control (POC) - سطح با بیشترین حجم
+        const poc = priceLevels.length > 0 ? priceLevels[0].price : 0;
+        
+        // محاسبه Value Area High (VAH) و Value Area Low (VAL)
+        // 70% از کل حجم در Value Area قرار دارد
+        const totalVolume = priceLevels.reduce((sum, level) => sum + level.volume, 0);
+        const targetVolume = totalVolume * 0.7;
+        
+        let accumulatedVolume = 0;
+        let vah = 0;
+        let val = 0;
+        
+        // شروع از POC و اضافه کردن سطوح به ترتیب حجم
+        for (const level of priceLevels) {
+            accumulatedVolume += level.volume;
+            
+            if (vah === 0) {
+                vah = level.price;
+            }
+            
+            val = level.price;
+            
+            if (accumulatedVolume >= targetVolume) {
+                break;
+            }
+        }
+        
+        return {
+            levels: priceLevels,
+            poc: poc,
+            vah: vah,
+            val: val
+        };
     }
 
     calculateRSI(prices, period = 14) {
@@ -1166,90 +1060,330 @@ async fetchRealTimeData() {
         return this.formatCalculationNumber(ema);
     }
 
-    calculateSupportLevels(prices) {
+    // جایگزین توابع calculateSupportLevels و calculateResistanceLevels
+    calculateSupportLevels(prices, timeframe = 'short') {
         const currentPrice = prices[prices.length - 1];
         const supportLevels = [];
         
+        // تعیین دوره زمانی بر اساس نوع تحلیل
+        const period = timeframe === 'short' ? 14 : 50;
+        const dataPoints = timeframe === 'short' ? prices.slice(-period) : prices;
+        
         // الگوریتم بهبودیافته برای پیدا کردن سطوح حمایت
-        for (let i = 2; i < prices.length - 2; i++) {
+        for (let i = 2; i < dataPoints.length - 2; i++) {
             // پیدا کردن کف‌های محلی
-            if (prices[i] < prices[i - 1] && prices[i] < prices[i + 1] && 
-                prices[i] < prices[i - 2] && prices[i] < prices[i + 2]) {
+            if (dataPoints[i] < dataPoints[i - 1] && dataPoints[i] < dataPoints[i + 1] && 
+                dataPoints[i] < dataPoints[i - 2] && dataPoints[i] < dataPoints[i + 2]) {
                 
                 // فقط سطوحی که پایین‌تر از قیمت فعلی هستند
-                if (prices[i] < currentPrice) {
-                    supportLevels.push(prices[i]);
+                if (dataPoints[i] < currentPrice) {
+                    // بررسی حجم معاملات در این سطح
+                    const volumeAtLevel = this.getVolumeAtPriceLevel(dataPoints[i]);
+                    supportLevels.push({
+                        price: dataPoints[i],
+                        strength: this.calculateLevelStrength(dataPoints, i, 'support'),
+                        volume: volumeAtLevel,
+                        timeframe: timeframe
+                    });
                 }
             }
         }
 
+        // شناسایی Order Blocks
+        const orderBlocks = this.identifyOrderBlocks(dataPoints, 'support');
+        orderBlocks.forEach(block => {
+            if (block.price < currentPrice) {
+                supportLevels.push({
+                    price: block.price,
+                    strength: block.strength,
+                    volume: block.volume,
+                    timeframe: timeframe,
+                    type: 'orderblock'
+                });
+            }
+        });
+
         // مرتب‌سازی و حذف سطوح نزدیک به هم
-        supportLevels.sort((a, b) => b - a);
-        const filteredLevels = [];
-        
-        for (const level of supportLevels) {
-            let isClose = false;
-            for (const existingLevel of filteredLevels) {
-                if (Math.abs(level - existingLevel) / existingLevel < 0.02) { // کمتر از 2% فاصله
-                    isClose = true;
-                    break;
-                }
-            }
-            if (!isClose) {
-                filteredLevels.push(level);
-            }
-        }
+        supportLevels.sort((a, b) => b.price - a.price);
+        const filteredLevels = this.filterAndMergeLevels(supportLevels);
 
         // اگر به اندازه کافی سطح پیدا نشد، از سطوح فیبوناچی استفاده کن
         while (filteredLevels.length < 3) {
-            const lastLevel = filteredLevels.length > 0 ? filteredLevels[filteredLevels.length - 1] : currentPrice;
-            filteredLevels.push(this.formatCalculationNumber(lastLevel * 0.95));
+            const lastLevel = filteredLevels.length > 0 ? filteredLevels[filteredLevels.length - 1].price : currentPrice;
+            filteredLevels.push({
+                price: this.formatCalculationNumber(lastLevel * 0.95),
+                strength: 0.5,
+                volume: 0,
+                timeframe: timeframe,
+                type: 'fibonacci'
+            });
         }
 
         return filteredLevels.slice(0, 3);
     }
 
-    calculateResistanceLevels(prices) {
+    calculateResistanceLevels(prices, timeframe = 'short') {
         const currentPrice = prices[prices.length - 1];
         const resistanceLevels = [];
         
+        // تعیین دوره زمانی بر اساس نوع تحلیل
+        const period = timeframe === 'short' ? 14 : 50;
+        const dataPoints = timeframe === 'short' ? prices.slice(-period) : prices;
+        
         // الگوریتم بهبودیافته برای پیدا کردن سطوح مقاومت
-        for (let i = 2; i < prices.length - 2; i++) {
+        for (let i = 2; i < dataPoints.length - 2; i++) {
             // پیدا کردن سقف‌های محلی
-            if (prices[i] > prices[i - 1] && prices[i] > prices[i + 1] && 
-                prices[i] > prices[i - 2] && prices[i] > prices[i + 2]) {
+            if (dataPoints[i] > dataPoints[i - 1] && dataPoints[i] > dataPoints[i + 1] && 
+                dataPoints[i] > dataPoints[i - 2] && dataPoints[i] > dataPoints[i + 2]) {
                 
                 // فقط سطوحی که بالاتر از قیمت فعلی هستند
-                if (prices[i] > currentPrice) {
-                    resistanceLevels.push(prices[i]);
+                if (dataPoints[i] > currentPrice) {
+                    // بررسی حجم معاملات در این سطح
+                    const volumeAtLevel = this.getVolumeAtPriceLevel(dataPoints[i]);
+                    resistanceLevels.push({
+                        price: dataPoints[i],
+                        strength: this.calculateLevelStrength(dataPoints, i, 'resistance'),
+                        volume: volumeAtLevel,
+                        timeframe: timeframe
+                    });
                 }
             }
         }
 
+        // شناسایی Order Blocks
+        const orderBlocks = this.identifyOrderBlocks(dataPoints, 'resistance');
+        orderBlocks.forEach(block => {
+            if (block.price > currentPrice) {
+                resistanceLevels.push({
+                    price: block.price,
+                    strength: block.strength,
+                    volume: block.volume,
+                    timeframe: timeframe,
+                    type: 'orderblock'
+                });
+            }
+        });
+
         // مرتب‌سازی و حذف سطوح نزدیک به هم
-        resistanceLevels.sort((a, b) => a - b);
+        resistanceLevels.sort((a, b) => a.price - b.price);
+        const filteredLevels = this.filterAndMergeLevels(resistanceLevels);
+
+        // اگر به اندازه کافی سطح پیدا نشد، از سطوح فیبوناچی استفاده کن
+        while (filteredLevels.length < 3) {
+            const lastLevel = filteredLevels.length > 0 ? filteredLevels[filteredLevels.length - 1].price : currentPrice;
+            filteredLevels.push({
+                price: this.formatCalculationNumber(lastLevel * 1.05),
+                strength: 0.5,
+                volume: 0,
+                timeframe: timeframe,
+                type: 'fibonacci'
+            });
+        }
+
+        return filteredLevels.slice(0, 3);
+    }
+
+    identifyOrderBlocks(data, type) {
+        const orderBlocks = [];
+        
+        if (!this.cryptoData.historicalData || this.cryptoData.historicalData.length < 5) {
+            return orderBlocks;
+        }
+        
+        const ohlcData = this.cryptoData.historicalData;
+        
+        // شناسایی شمع‌های صعودی و نزولی قوی
+        for (let i = 1; i < ohlcData.length; i++) {
+            const currentCandle = ohlcData[i];
+            const previousCandle = ohlcData[i - 1];
+            
+            // محاسبه اندازه بدنه و سایه‌ها
+            const bodySize = Math.abs(currentCandle.close - currentCandle.open);
+            const upperWick = currentCandle.high - Math.max(currentCandle.open, currentCandle.close);
+            const lowerWick = Math.min(currentCandle.open, currentCandle.close) - currentCandle.low;
+            const totalWick = upperWick + lowerWick;
+            
+            // شمع صعودی قوی (بدنه بزرگ و سایه کوچک)
+            if (currentCandle.close > currentCandle.open && bodySize > totalWick * 1.5) {
+                const bullishCandle = {
+                    index: i,
+                    low: currentCandle.low,
+                    high: currentCandle.high,
+                    open: currentCandle.open,
+                    close: currentCandle.close,
+                    volume: currentCandle.volume || 0,
+                    type: 'bullish'
+                };
+                
+                // بررسی اینکه آیا این شمع بخشی از یک حرکت قوی است
+                if (i > 0 && previousCandle.close > previousCandle.open) {
+                    // دو شمع صعودی پشت سر هم - سیگنال قوی‌تر
+                    bullishCandle.strength = 0.8;
+                } else {
+                    bullishCandle.strength = 0.6;
+                }
+                
+                orderBlocks.push(bullishCandle);
+            }
+            
+            // شمع نزولی قوی
+            if (currentCandle.close < currentCandle.open && bodySize > totalWick * 1.5) {
+                const bearishCandle = {
+                    index: i,
+                    low: currentCandle.low,
+                    high: currentCandle.high,
+                    open: currentCandle.open,
+                    close: currentCandle.close,
+                    volume: currentCandle.volume || 0,
+                    type: 'bearish'
+                };
+                
+                // بررسی اینکه آیا این شمع بخشی از یک حرکت قوی است
+                if (i > 0 && previousCandle.close < previousCandle.open) {
+                    // دو شمع نزولی پشت سر هم - سیگنال قوی‌تر
+                    bearishCandle.strength = 0.8;
+                } else {
+                    bearishCandle.strength = 0.6;
+                }
+                
+                orderBlocks.push(bearishCandle);
+            }
+        }
+        
+        // فیلتر کردن Order Blocks بر اساس نوع (حمایت یا مقاومت)
+        let filteredBlocks = [];
+        
+        if (type === 'support') {
+            // Order Block‌های حمایت: پایین آخرین شمع صعودی قوی
+            const bullishBlocks = orderBlocks.filter(block => block.type === 'bullish');
+            
+            if (bullishBlocks.length > 0) {
+                // مرتب‌سازی بر اساس شاخص (جدیدترین‌ها اول)
+                bullishBlocks.sort((a, b) => b.index - a.index);
+                
+                // گرفتن چند مورد آخر
+                const recentBullishBlocks = bullishBlocks.slice(0, 3);
+                
+                filteredBlocks = recentBullishBlocks.map(block => ({
+                    price: block.low,
+                    strength: block.strength,
+                    volume: block.volume,
+                    index: block.index,
+                    type: 'orderblock'
+                }));
+            }
+        } else if (type === 'resistance') {
+            // Order Block‌های مقاومت: بالاترین آخرین شمع نزولی قوی
+            const bearishBlocks = orderBlocks.filter(block => block.type === 'bearish');
+            
+            if (bearishBlocks.length > 0) {
+                // مرتب‌سازی بر اساس شاخص (جدیدترین‌ها اول)
+                bearishBlocks.sort((a, b) => b.index - a.index);
+                
+                // گرفتن چند مورد آخر
+                const recentBearishBlocks = bearishBlocks.slice(0, 3);
+                
+                filteredBlocks = recentBearishBlocks.map(block => ({
+                    price: block.high,
+                    strength: block.strength,
+                    volume: block.volume,
+                    index: block.index,
+                    type: 'orderblock'
+                }));
+            }
+        }
+        
+        return filteredBlocks;
+    }
+
+    getVolumeAtPriceLevel(priceLevel) {
+        if (!this.cryptoData.historicalData || this.cryptoData.historicalData.length === 0) {
+            return 0;
+        }
+        
+        let totalVolume = 0;
+        const tolerance = priceLevel * 0.02; // 2% tolerance
+        
+        this.cryptoData.historicalData.forEach(data => {
+            // بررسی اینکه آیا سطح قیمت در محدوده High/Low شمع قرار دارد
+            if (data.low <= priceLevel + tolerance && data.high >= priceLevel - tolerance) {
+                totalVolume += data.volume || 0;
+            }
+        });
+        
+        return totalVolume;
+    }
+
+    calculateLevelStrength(data, index, type) {
+        let strength = 0;
+        const price = data[index];
+        const tolerance = price * 0.01; // 1% tolerance
+        
+        // تعداد دفعاتی که قیمت این سطح را لمس کرده و برگشته است
+        let touches = 0;
+        let bounces = 0;
+        
+        for (let i = 0; i < data.length; i++) {
+            if (Math.abs(data[i] - price) < tolerance) {
+                touches++;
+                
+                // بررسی اینکه آیا پس از لمس، قیمت برگشته است
+                if (i > 0 && i < data.length - 1) {
+                    // برای حمایت: قیمت به سطح رسیده و سپس بالا رفته
+                    if (type === 'support' && data[i-1] > price && data[i+1] > price) {
+                        bounces++;
+                    } 
+                    // برای مقاومت: قیمت به سطح رسیده و سپس پایین رفته
+                    else if (type === 'resistance' && data[i-1] < price && data[i+1] < price) {
+                        bounces++;
+                    }
+                }
+            }
+        }
+        
+        // محاسبه قدرت بر اساس تعداد لمس‌ها و برگشت‌ها
+        if (touches > 0) {
+            strength = (bounces / touches) * 0.7 + (touches / data.length) * 0.3;
+        }
+        
+        // بررسی حجم معاملات در این سطح
+        const volumeAtLevel = this.getVolumeAtPriceLevel(price);
+        const avgVolume = this.cryptoData.historicalData.reduce((sum, d) => sum + (d.volume || 0), 0) / this.cryptoData.historicalData.length;
+        
+        if (avgVolume > 0) {
+            const volumeFactor = Math.min(volumeAtLevel / avgVolume, 2) / 2; // حداکثر 2 برابر میانگین
+            strength = strength * 0.8 + volumeFactor * 0.2; // 20% از قدرت بر اساس حجم
+        }
+        
+        return Math.min(strength, 1); // حداکثر قدرت 1
+    }
+
+    // تابع کمکی برای ادغام سطوح نزدیک به هم
+    filterAndMergeLevels(levels) {
         const filteredLevels = [];
         
-        for (const level of resistanceLevels) {
+        for (const level of levels) {
             let isClose = false;
+            
             for (const existingLevel of filteredLevels) {
-                if (Math.abs(level - existingLevel) / existingLevel < 0.02) { // کمتر از 2% فاصله
+                if (Math.abs(level.price - existingLevel.price) / existingLevel.price < 0.02) { // کمتر از 2% فاصله
                     isClose = true;
+                    
+                    // ادغام سطوح با حفظ قوی‌ترین سطح
+                    if (level.strength > existingLevel.strength) {
+                        const index = filteredLevels.indexOf(existingLevel);
+                        filteredLevels[index] = level;
+                    }
                     break;
                 }
             }
+            
             if (!isClose) {
                 filteredLevels.push(level);
             }
         }
-
-        // اگر به اندازه کافی سطح پیدا نشد، از سطوح فیبوناچی استفاده کن
-        while (filteredLevels.length < 3) {
-            const lastLevel = filteredLevels.length > 0 ? filteredLevels[filteredLevels.length - 1] : currentPrice;
-            filteredLevels.push(this.formatCalculationNumber(lastLevel * 1.05));
-        }
-
-        return filteredLevels.slice(0, 3);
+        
+        return filteredLevels;
     }
 
     async fetchFearGreedIndex() {
@@ -1304,597 +1438,594 @@ async fetchRealTimeData() {
         return data.choices[0].message.content;
     }
 
-    // توابع جدید برای تحلیل‌های پیشرفته
-    calculateVolatility(prices) {
-        if (prices.length < 2) return 0;
-        
-        const returns = [];
-        for (let i = 1; i < prices.length; i++) {
-            const returnVal = (prices[i] - prices[i - 1]) / prices[i - 1];
-            returns.push(returnVal);
+    // تابع جدید برای دریافت داده‌های تاریخی از CoinPaprika
+    async fetchHistoricalData() {
+        try {
+            // استفاده از تابع جدید برای دریافت داده‌های تاریخی از CoinGecko
+            return await this.fetchHistoricalDataFromCoinGecko();
+        } catch (error) {
+            console.error('Error fetching historical data:', error);
+            // در صورت خطا، داده‌های شبیه‌سازی شده برمی‌گردانیم
+            return this.generateSimulatedHistoricalData();
         }
-        
-        const mean = returns.reduce((sum, val) => sum + val, 0) / returns.length;
-        const variance = returns.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / returns.length;
-        const volatility = Math.sqrt(variance) * Math.sqrt(365); // نوسان سالانه
-        
-        return this.formatCalculationNumber(volatility * 100); // بازگشت به صورت درصد
     }
 
-    // تحلیل اکوسیستم و توسعه
-    analyzeEcosystem(cmcData) {
-        const score = {
-            development: 0,
-            community: 0,
-            adoption: 0,
-            liquidity: 0
-        };
-        
-        // امتیازدهی بر اساس داده‌های CMC
-        if (cmcData.circulatingSupply && cmcData.maxSupply) {
-            const circulatingRatio = cmcData.circulatingSupply / cmcData.maxSupply;
-            score.development = Math.min(circulatingRatio * 100, 100);
+    // تابع جدید برای دریافت داده‌های صرافی‌ها
+    async fetchExchangeData() {
+        try {
+            const response = await fetch(`https://api.coinpaprika.com/v1/coins/${this.cryptoInfo.coinpaprikaId}/exchanges`);
+            
+            if (!response.ok) {
+                throw new Error('خطا در دریافت داده‌های صرافی‌ها');
+            }
+
+            const data = await response.json();
+            
+            // استخراج داده‌های حجم معاملات از صرافی‌های برتر
+            return data.slice(0, 10).map(exchange => ({
+                name: exchange.name,
+                pair: exchange.pair,
+                volume: exchange.quotes.USD.volume_24h,
+                price: exchange.quotes.USD.price
+            }));
+
+        } catch (error) {
+            console.error('Error fetching exchange data:', error);
+            return [];
         }
-        
-        if (cmcData.volume24h && cmcData.marketCap) {
-            const volumeRatio = cmcData.volume24h / cmcData.marketCap;
-            score.liquidity = Math.min(volumeRatio * 1000, 100);
-        }
-        
-        // تحلیل مبتنی بر حجم و مارکت کپ
-        if (cmcData.marketCap > 1000000000) { // بالای ۱ میلیارد
-            score.adoption += 40;
-        }
-        if (cmcData.volume24h > 100000000) { // حجم بالای ۱۰۰ میلیون
-            score.adoption += 30;
-        }
-        
-        // تحلیل مبتنی بر رتبه
-        if (cmcData.cmcRank <= 10) score.community += 40;
-        else if (cmcData.cmcRank <= 50) score.community += 30;
-        else if (cmcData.cmcRank <= 100) score.community += 20;
-        
-        return score;
     }
 
-    // تحلیل ریسک پیشرفته
-    calculateRiskAssessment(cryptoData) {
-        const riskFactors = {
-            volatility: 0,
-            liquidity: 0,
-            concentration: 0,
-            regulatory: 0,
-            technical: 0
-        };
+    // تابع جدید برای محاسبه قدرت Order Block
+    calculateOrderBlockStrength(orderBlock, data) {
+        let strength = 0;
+        const price = orderBlock.price;
+        const volume = orderBlock.volume;
+        const index = orderBlock.index;
         
-        // محاسبه نوسان
-        const prices = cryptoData.historicalData.map(d => d.price);
-        riskFactors.volatility = this.calculateVolatility(prices);
+        // فاکتور 1: حجم معاملات در Order Block (40% از قدرت)
+        const avgVolume = data.reduce((sum, d, i) => {
+            if (i < data.length - 1 && this.cryptoData.historicalData[i]) {
+                return sum + (this.cryptoData.historicalData[i].volume || 0);
+            }
+            return sum;
+        }, 0) / (data.length - 1);
         
-        // تحلیل نقدینگی
-        if (cryptoData.cmcData) {
-            const volumeToMarketCap = cryptoData.cmcData.volume24h / cryptoData.cmcData.marketCap;
-            riskFactors.liquidity = Math.max(0, 100 - (volumeToMarketCap * 10000));
+        const volumeFactor = Math.min(volume / avgVolume, 3) / 3; // حداکثر 3 برابر میانگین
+        strength += volumeFactor * 0.4;
+        
+        // فاکتور 2: واکنش قیمت پس از Order Block (30% از قدرت)
+        let reactionScore = 0;
+        const lookAheadPeriod = Math.min(10, data.length - index - 1);
+        
+        if (lookAheadPeriod > 0) {
+            for (let i = 1; i <= lookAheadPeriod; i++) {
+                const currentIndex = index + i;
+                if (currentIndex >= data.length) break;
+                
+                // برای Order Block حمایت، بررسی می‌کنیم که قیمت چقدر بالا رفته
+                if (orderBlock.type === 'support') {
+                    const priceIncrease = (data[currentIndex] - price) / price;
+                    reactionScore += Math.min(priceIncrease, 0.1) * 10; // حداکثر 1 نمره برای هر دوره
+                }
+                // برای Order Block مقاومت، بررسی می‌کنیم که قیمت چقدر پایین رفته
+                else if (orderBlock.type === 'resistance') {
+                    const priceDecrease = (price - data[currentIndex]) / price;
+                    reactionScore += Math.min(priceDecrease, 0.1) * 10; // حداکثر 1 نمره برای هر دوره
+                }
+            }
+            
+            const reactionFactor = Math.min(reactionScore / lookAheadPeriod, 1);
+            strength += reactionFactor * 0.3;
         }
         
-        // تحلیل تمرکز (بر اساس تسلط بازار)
-        if (cryptoData.cmcData && cryptoData.cmcData.marketCapDominance) {
-            riskFactors.concentration = cryptoData.cmcData.marketCapDominance;
+        // فاکتور 3: تعداد لمس‌های بعدی (20% از قدرت)
+        let touches = 0;
+        const tolerance = price * 0.02; // 2% tolerance
+        
+        for (let i = index + 1; i < data.length; i++) {
+            if (Math.abs(data[i] - price) < tolerance) {
+                touches++;
+            }
         }
         
-        // تحلیل فنی (بر اساس RSI و سایر اندیکاتورها)
-        const rsi = cryptoData.technicalIndicators.rsi;
-        if (rsi > 70 || rsi < 30) {
-            riskFactors.technical = 70;
+        const touchesFactor = Math.min(touches / 5, 1); // حداکثر 5 لمس
+        strength += touchesFactor * 0.2;
+        
+        // فاکتور 4: فاصله زمانی از Order Block (10% از قدرت)
+        const timeFactor = 1 - (index / data.length); // Order Block‌های جدیدتر قدرت بیشتری دارند
+        strength += timeFactor * 0.1;
+        
+        return Math.min(strength, 1); // حداکثر قدرت 1
+    }
+
+    // تابع جدید برای نمایش پروفایل حجم
+    displayVolumeProfile() {
+        const volumeProfileContent = document.getElementById('volumeProfileContent');
+        
+        if (!this.cryptoData.technicalIndicators || !this.cryptoData.technicalIndicators.volumeProfile) {
+            volumeProfileContent.innerHTML = `
+                <div class="no-data">
+                    <p>${this.currentLanguage === 'fa' ? 'داده‌ای برای نمایش پروفایل حجم موجود نیست' : 'No volume profile data available'}</p>
+                </div>
+            `;
+            return;
+        }
+        
+        const volumeProfile = this.cryptoData.technicalIndicators.volumeProfile;
+        const poc = this.formatPrice(volumeProfile.poc, this.cryptoInfo.symbol);
+        const vah = this.formatPrice(volumeProfile.vah, this.cryptoInfo.symbol);
+        const val = this.formatPrice(volumeProfile.val, this.cryptoInfo.symbol);
+        
+        // نمایش سطوح کلیدی پروفایل حجم
+        volumeProfileContent.innerHTML = `
+            <div class="volume-profile-summary">
+                <div class="volume-level-item">
+                    <div class="level-label">${this.currentLanguage === 'fa' ? 'Point of Control (POC)' : 'Point of Control (POC)'}</div>
+                    <div class="level-value">$${poc}</div>
+                    <div class="level-description">${this.currentLanguage === 'fa' ? 'بیشترین حجم معاملات' : 'Highest trading volume'}</div>
+                </div>
+                <div class="volume-level-item">
+                    <div class="level-label">${this.currentLanguage === 'fa' ? 'Value Area High (VAH)' : 'Value Area High (VAH)'}</div>
+                    <div class="level-value">$${vah}</div>
+                    <div class="level-description">${this.currentLanguage === 'fa' ? 'بالاترین سطح ارزش' : 'Highest value level'}</div>
+                </div>
+                <div class="volume-level-item">
+                    <div class="level-label">${this.currentLanguage === 'fa' ? 'Value Area Low (VAL)' : 'Value Area Low (VAL)'}</div>
+                    <div class="level-value">$${val}</div>
+                    <div class="level-description">${this.currentLanguage === 'fa' ? 'پایین‌ترین سطح ارزش' : 'Lowest value level'}</div>
+                </div>
+            </div>
+            
+            <div class="volume-profile-chart">
+                <h4>${this.currentLanguage === 'fa' ? 'توزیع حجم بر اساس قیمت' : 'Volume Distribution by Price'}</h4>
+                <div class="volume-bars" id="volumeBars"></div>
+            </div>
+            
+            <div class="volume-profile-analysis">
+                <h4>${this.currentLanguage === 'fa' ? 'تحلیل پروفایل حجم' : 'Volume Profile Analysis'}</h4>
+                <p>${this.getVolumeProfileAnalysis(volumeProfile)}</p>
+            </div>
+        `;
+        
+        // رسم نمودار میله‌ای پروفایل حجم
+        this.drawVolumeProfileChart(volumeProfile);
+    }
+
+    // تابع کمکی برای رسم نمودار پروفایل حجم
+    drawVolumeProfileChart(volumeProfile) {
+        const volumeBars = document.getElementById('volumeBars');
+        if (!volumeBars || !volumeProfile.levels || volumeProfile.levels.length === 0) {
+            return;
+        }
+        
+        // مرتب‌سازی سطوح بر اساس قیمت
+        const sortedLevels = [...volumeProfile.levels].sort((a, b) => a.price - b.price);
+        
+        // پیدا کردن حداکثر حجم برای نرمال‌سازی
+        const maxVolume = Math.max(...sortedLevels.map(level => level.volume));
+        
+        // ایجاد میله‌های حجم
+        volumeBars.innerHTML = sortedLevels.map(level => {
+            const percentage = (level.volume / maxVolume) * 100;
+            const isPOC = Math.abs(level.price - volumeProfile.poc) < (volumeProfile.poc * 0.01);
+            const isVAH = Math.abs(level.price - volumeProfile.vah) < (volumeProfile.vah * 0.01);
+            const isVAL = Math.abs(level.price - volumeProfile.val) < (volumeProfile.val * 0.01);
+            
+            let barClass = 'volume-bar';
+            if (isPOC) barClass += ' poc-bar';
+            else if (isVAH || isVAL) barClass += ' va-bar';
+            
+            return `
+                <div class="volume-bar-container">
+                    <div class="${barClass}" style="width: ${percentage}%"></div>
+                    <div class="volume-bar-label">$${this.formatPrice(level.price, this.cryptoInfo.symbol)}</div>
+                    <div class="volume-bar-value">${this.formatNumber(level.volume)}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    // تابع کمکی برای تحلیل پروفایل حجم
+    getVolumeProfileAnalysis(volumeProfile) {
+        const currentPrice = this.cryptoData.price;
+        const poc = volumeProfile.poc;
+        const vah = volumeProfile.vah;
+        const val = volumeProfile.val;
+        
+        let analysis = '';
+        
+        if (this.currentLanguage === 'fa') {
+            if (currentPrice > vah) {
+                analysis = `قیمت فعلی ($${this.formatPrice(currentPrice, this.cryptoInfo.symbol)}) بالاتر از Value Area High ($${vah}) قرار دارد. این نشان می‌دهد که خریداران قوی هستند و ممکن است قیمت به سطوح بالاتر حرکت کند. با این حال، این منطقه ممکن است با مقاومت مواجه شود.`;
+            } else if (currentPrice < val) {
+                analysis = `قیمت فعلی ($${this.formatPrice(currentPrice, this.cryptoInfo.symbol)}) پایین‌تر از Value Area Low ($${val}) قرار دارد. این نشان می‌دهد که فروشندگان کنترل دارند و ممکن است قیمت به سطوح پایین‌تر ادامه دهد. این منطقه ممکن است به عنوان حمایت عمل کند.`;
+            } else {
+                analysis = `قیمت فعلی ($${this.formatPrice(currentPrice, this.cryptoInfo.symbol)}) در داخل Value Area (بین $${val} و $${vah}) قرار دارد. این نشان‌دهنده‌ی تعادل بین خریداران و فروشندگان است. Point of Control در $${poc} مهم‌ترین سطح قیمت در این محدوده است.`;
+            }
+            
+            // افزودن تحلیل مربوط به شکل پروفایل
+            const profileShape = this.analyzeProfileShape(volumeProfile);
+            analysis += ` ${profileShape}`;
+            
         } else {
-            riskFactors.technical = 30;
+            if (currentPrice > vah) {
+                analysis = `Current price ($${this.formatPrice(currentPrice, this.cryptoInfo.symbol)}) is above Value Area High ($${vah}). This indicates strong buying pressure and the price may move to higher levels. However, this area may face resistance.`;
+            } else if (currentPrice < val) {
+                analysis = `Current price ($${this.formatPrice(currentPrice, this.cryptoInfo.symbol)}) is below Value Area Low ($${val}). This indicates sellers are in control and the price may continue to lower levels. This area may act as support.`;
+            } else {
+                analysis = `Current price ($${this.formatPrice(currentPrice, this.cryptoInfo.symbol)}) is inside the Value Area (between $${val} and $${vah}). This indicates a balance between buyers and sellers. The Point of Control at $${poc} is the most important price level in this range.`;
+            }
+            
+            // افزودن تحلیل مربوط به شکل پروفایل
+            const profileShape = this.analyzeProfileShape(volumeProfile);
+            analysis += ` ${profileShape}`;
         }
-        
-        return riskFactors;
-    }
-
-    // تحلیل ارزش‌گذاری نسبی
-    relativeValuationAnalysis(cryptoData, industryData) {
-        const analysis = {
-            fairValue: 0,
-            upsidePotential: 0,
-            valuationGrade: '',
-            comparables: []
-        };
-        
-        if (!cryptoData.cmcData) return analysis;
-        
-        const currentPrice = cryptoData.price;
-        const marketCap = cryptoData.cmcData.marketCap;
-        const volume = cryptoData.cmcData.volume24h;
-        
-        // محاسبه ارزش منصفانه بر اساس نسبت P/S (قیمت به فروش)
-        const psRatio = marketCap / volume; // نسبت ساده‌شده
-        
-        if (psRatio < 5) {
-            analysis.fairValue = currentPrice * 1.5;
-            analysis.valuationGrade = this.currentLanguage === 'fa' ? 'کم‌ارزش' : 'Undervalued';
-        } else if (psRatio < 15) {
-            analysis.fairValue = currentPrice * 1.2;
-            analysis.valuationGrade = this.currentLanguage === 'fa' ? 'منصفانه' : 'Fairly Valued';
-        } else {
-            analysis.fairValue = currentPrice * 0.8;
-            analysis.valuationGrade = this.currentLanguage === 'fa' ? 'گران' : 'Overvalued';
-        }
-        
-        analysis.upsidePotential = ((analysis.fairValue - currentPrice) / currentPrice) * 100;
         
         return analysis;
     }
 
-    // تحلیل سنتیمنت پیشرفته
-    advancedSentimentAnalysis(cryptoData) {
-        const sentiment = {
-            overall: 50,
-            technical: 50,
-            fundamental: 50,
-            social: 50,
-            momentum: 50
-        };
+    // تابع کمکی برای تحلیل شکل پروفایل حجم
+    analyzeProfileShape(volumeProfile) {
+        if (!volumeProfile.levels || volumeProfile.levels.length === 0) {
+            return this.currentLanguage === 'fa' ? 
+                'اطلاعات کافی برای تحلیل شکل پروفایل وجود ندارد.' : 
+                'Insufficient information to analyze profile shape.';
+        }
         
-        // تحلیل تکنیکال
-        const rsi = cryptoData.technicalIndicators.rsi;
-        if (rsi < 30) sentiment.technical = 75; // اشباع فروش - مثبت
-        else if (rsi > 70) sentiment.technical = 25; // اشباع خرید - منفی
-        else sentiment.technical = 50;
+        // تحلیل توزیع حجم
+        const sortedLevels = [...volumeProfile.levels].sort((a, b) => b.volume - a.volume);
+        const topLevels = sortedLevels.slice(0, 3);
+        const totalVolume = sortedLevels.reduce((sum, level) => sum + level.volume, 0);
+        const topVolume = topLevels.reduce((sum, level) => sum + level.volume, 0);
+        const concentration = (topVolume / totalVolume) * 100;
         
-        // تحلیل فاندامنتال
-        if (cryptoData.cmcData) {
-            const priceChange24h = cryptoData.cmcData.percentChange24h;
-            const priceChange7d = cryptoData.cmcData.percentChange7d;
-            
-            if (priceChange24h > 5 && priceChange7d > 10) {
-                sentiment.fundamental = 80;
-            } else if (priceChange24h < -5 && priceChange7d < -10) {
-                sentiment.fundamental = 20;
+        if (this.currentLanguage === 'fa') {
+            if (concentration > 50) {
+                return `پروفایل حجم دارای تمرکز بالا (${concentration.toFixed(1)}%) است که نشان‌دهنده‌ی وجود یک منطقه قیمت مهم و احتمالاً ادامه روند است.`;
+            } else if (concentration > 30) {
+                return `پروفایل حجم دارای تمرکز متوسط (${concentration.toFixed(1)}%) است که نشان‌دهنده‌ی یک بازار متعادل با مناطق قیمت متعدد است.`;
             } else {
-                sentiment.fundamental = 50;
+                return `پروفایل حجم دارای توزیع گسترده (${concentration.toFixed(1)}%) است که نشان‌دهنده‌ی عدم قطعیت در بازار و احتمال تغییر روند است.`;
+            }
+        } else {
+            if (concentration > 50) {
+                return `The volume profile has high concentration (${concentration.toFixed(1)}%), indicating the presence of an important price area and potential trend continuation.`;
+            } else if (concentration > 30) {
+                return `The volume profile has medium concentration (${concentration.toFixed(1)}%), indicating a balanced market with multiple price areas.`;
+            } else {
+                return `The volume profile has wide distribution (${concentration.toFixed(1)}%), indicating market uncertainty and potential trend change.`;
+            }
+        }
+    }
+
+    // تابع کمکی برای فرمت‌بندی اعداد بزرگ
+    formatNumber(num) {
+        if (num >= 1000000000) {
+            return (num / 1000000000).toFixed(2) + 'B';
+        } else if (num >= 1000000) {
+            return (num / 1000000).toFixed(2) + 'M';
+        } else if (num >= 1000) {
+            return (num / 1000).toFixed(2) + 'K';
+        } else {
+            return num.toFixed(2);
+        }
+    }
+
+    // تابع جدید برای نمایش سطوح فیبوناچی
+    displayFibonacciLevels() {
+        const fibonacciContent = document.getElementById('fibonacciContent');
+        
+        if (!this.cryptoData.technicalIndicators || !this.cryptoData.technicalIndicators.fibonacci) {
+            fibonacciContent.innerHTML = `
+                <div class="no-data">
+                    <p>${this.currentLanguage === 'fa' ? 'داده‌ای برای نمایش سطوح فیبوناچی موجود نیست' : 'No Fibonacci data available'}</p>
+                </div>
+            `;
+            return;
+        }
+        
+        const fibonacci = this.cryptoData.technicalIndicators.fibonacci;
+        const currentPrice = this.cryptoData.price;
+        
+        fibonacciContent.innerHTML = `
+            <div class="fibonacci-summary">
+                <div class="fibonacci-range">
+                    <div class="fib-range-item">
+                        <span class="fib-label">${this.currentLanguage === 'fa' ? '🟢 بیشترین قیمت' : 'High Price'}</span>
+                        <span class="fib-value">$${this.formatPrice(fibonacci.high, this.cryptoInfo.symbol)}</span>
+                    </div>
+                    <div class="fib-range-item">
+                        <span class="fib-label">${this.currentLanguage === 'fa' ? '🔴 کمترین قیمت' : 'Low Price'}</span>
+                        <span class="fib-value">$${this.formatPrice(fibonacci.low, this.cryptoInfo.symbol)}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="fibonacci-levels">
+                <h4>${this.currentLanguage === 'fa' ? 'سطوح بازگشت فیبوناچی' : 'Fibonacci Retracement Levels'}</h4>
+                ${fibonacci.levels.map(level => {
+                    const isNearCurrentPrice = Math.abs(level.price - currentPrice) / currentPrice < 0.02;
+                    const levelClass = isNearCurrentPrice ? 'fib-level current-price' : 'fib-level';
+                    
+                    return `
+                        <div class="${levelClass}">
+                            <span class="fib-percent">${(level.level * 100).toFixed(1)}%</span>
+                            <span class="fib-price">$${this.formatPrice(level.price, this.cryptoInfo.symbol)}</span>
+                            ${isNearCurrentPrice ? `<span class="current-indicator">${this.currentLanguage === 'fa' ? 'قیمت فعلی' : 'Current Price'}</span>` : ''}
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+            
+            <div class="fibonacci-analysis">
+                <h4>${this.currentLanguage === 'fa' ? 'تحلیل سطوح فیبوناچی' : 'Fibonacci Analysis'}</h4>
+                <p>${this.getFibonacciAnalysis(fibonacci, currentPrice)}</p>
+            </div>
+        `;
+    }
+
+    // تابع کمکی برای تحلیل سطوح فیبوناچی
+    getFibonacciAnalysis(fibonacci, currentPrice) {
+        const range = fibonacci.high - fibonacci.low;
+        const currentPosition = (currentPrice - fibonacci.low) / range;
+        
+        let analysis = '';
+        
+        if (this.currentLanguage === 'fa') {
+            if (currentPosition > 0.786) {
+                analysis = `قیمت فعلی در بالاترین سطح فیبوناچی (78.6%) قرار دارد که نشان‌دهنده‌ی قدرت خریداران است. با این حال، این منطقه ممکن است با مقاومت مواجه شود.`;
+            } else if (currentPosition > 0.618) {
+                analysis = `قیمت فعلی در سطح طلایی فیبوناچی (61.8%) قرار دارد که یکی از مهم‌ترین سطوح حمایت/مقاومت است. واکنش قیمت در این منطقه بسیار مهم است.`;
+            } else if (currentPosition > 0.5) {
+                analysis = `قیمت فعلی در سطح 50% فیبوناچی قرار دارد که یک سطح روانی مهم است و اغلب به عنوان حمایت یا مقاومت عمل می‌کند.`;
+            } else if (currentPosition > 0.382) {
+                analysis = `قیمت فعلی در سطح 38.2% فیبوناچی قرار دارد که یک سطح اصلاحی مهم است. اگر این سطح حمایت شود، ممکن است شاهد ادامه روند صعودی باشیم.`;
+            } else if (currentPosition > 0.236) {
+                analysis = `قیمت فعلی در سطح 23.6% فیبوناچی قرار دارد که یک سطح اصلاحی ضعیف است. اگر قیمت از این سطح پایین‌تر برود، ممکن است اصلاح عمیق‌تری داشته باشیم.`;
+            } else {
+                analysis = `قیمت فعلی زیر تمام سطوح کلیدی فیبوناچی قرار دارد که نشان‌دهنده‌ی ضعف نسبی است. سطح 23.6% ($${this.formatPrice(fibonacci.low + (range * 0.236), this.cryptoInfo.symbol)}) اولین مقاومت مهم است.`;
+            }
+        } else {
+            if (currentPosition > 0.786) {
+                analysis = `Current price is at the highest Fibonacci level (78.6%), indicating strong buying pressure. However, this area may face resistance.`;
+            } else if (currentPosition > 0.618) {
+                analysis = `Current price is at the golden Fibonacci level (61.8%), which is one of the most important support/resistance levels. Price reaction at this level is very important.`;
+            } else if (currentPosition > 0.5) {
+                analysis = `Current price is at the 50% Fibonacci level, which is an important psychological level and often acts as support or resistance.`;
+            } else if (currentPosition > 0.382) {
+                analysis = `Current price is at the 38.2% Fibonacci level, which is an important correction level. If this level holds as support, we may see trend continuation.`;
+            } else if (currentPosition > 0.236) {
+                analysis = `Current price is at the 23.6% Fibonacci level, which is a weak correction level. If price breaks below this level, we may see a deeper correction.`;
+            } else {
+                analysis = `Current price is below all key Fibonacci levels, indicating relative weakness. The 23.6% level ($${this.formatPrice(fibonacci.low + (range * 0.236), this.cryptoInfo.symbol)}) is the first important resistance.`;
             }
         }
         
-        // تحلیل مومنتوم
-        const macd = cryptoData.technicalIndicators.macd;
-        if (macd > 0) sentiment.momentum = 70;
-        else sentiment.momentum = 30;
-        
-        // محاسبه میانگین وزنی
-        sentiment.overall = (
-            sentiment.technical * 0.3 +
-            sentiment.fundamental * 0.4 +
-            sentiment.momentum * 0.3
-        );
-        
-        return sentiment;
+        return analysis;
     }
 
     generatePrompt() {
         const cryptoData = this.cryptoData;
         const cryptoInfo = this.cryptoInfo;
         
-        // استفاده از توابع جدید برای تحلیل‌های پیشرفته
-        const volatility = this.calculateVolatility(cryptoData.historicalData.map(d => d.price));
-        const ecosystem = this.cryptoData.cmcData ? this.analyzeEcosystem(this.cryptoData.cmcData) : null;
-        const riskAssessment = this.calculateRiskAssessment(cryptoData);
-        const valuation = this.relativeValuationAnalysis(cryptoData, this.cryptoData.industryIndicators);
-        const advancedSentiment = this.advancedSentimentAnalysis(cryptoData);
-
-        // فرمت‌بندی پیشرفته قیمت‌ها
+        // استفاده از تابع جدید برای فرمت‌بندی قیمت
         const formattedPrice = this.formatPrice(cryptoData.price, cryptoInfo.symbol);
         const formattedSMA20 = this.formatPrice(cryptoData.technicalIndicators.sma20, cryptoInfo.symbol);
         const formattedSMA50 = this.formatPrice(cryptoData.technicalIndicators.sma50, cryptoInfo.symbol);
-        const formattedEMA12 = this.formatPrice(cryptoData.technicalIndicators.ema12, cryptoInfo.symbol);
-        const formattedEMA26 = this.formatPrice(cryptoData.technicalIndicators.ema26, cryptoInfo.symbol);
-        const formattedSupportLevels = cryptoData.supportLevels.map(level => this.formatPrice(level, cryptoInfo.symbol)).join(' → ');
-        const formattedResistanceLevels = cryptoData.resistanceLevels.map(level => this.formatPrice(level, cryptoInfo.symbol)).join(' → ');
-
-        // بخش داده‌های پیشرفته CMC
-        let cmcAdvancedSection = '';
-        if (cryptoData.cmcData) {
-            const cmc = cryptoData.cmcData;
-            cmcAdvancedSection = `
-    🎯 **داده‌های پیشرفته CoinMarketCap:**
-    ├─ قیمت فعلی: $${this.formatPrice(cmc.price, cryptoInfo.symbol)}
-    ├─ تغییر 1 ساعته: ${cmc.percentChange1h?.toFixed(2) || 'N/A'}%
-    ├─ تغییر 24 ساعته: ${cmc.percentChange24h?.toFixed(2) || 'N/A'}%
-    ├─ تغییر 7 روزه: ${cmc.percentChange7d?.toFixed(2) || 'N/A'}%
-    ├─ تغییر 30 روزه: ${cmc.percentChange30d?.toFixed(2) || 'N/A'}%
-    ├─ حجم 24h: $${cmc.volume24h ? (cmc.volume24h / 1000000).toFixed(2) + 'M' : 'N/A'}
-    ├─ مارکت کپ: $${cmc.marketCap ? (cmc.marketCap / 1000000).toFixed(2) + 'M' : 'N/A'}
-    ├─ مارکت کپ کاملاً رقیق‌شده: $${cmc.fullyDilutedMarketCap ? (cmc.fullyDilutedMarketCap / 1000000).toFixed(2) + 'M' : 'N/A'}
-    ├─ تسلط بازار: ${cmc.marketCapDominance?.toFixed(2) || 'N/A'}%
-    ├─ عرضه در گردش: ${cmc.circulatingSupply ? (cmc.circulatingSupply / 1000000).toFixed(2) + 'M' : 'N/A'}
-    ├─ کل عرضه: ${cmc.totalSupply ? (cmc.totalSupply / 1000000).toFixed(2) + 'M' : 'N/A'}
-    ├─ حداکثر عرضه: ${cmc.maxSupply ? (cmc.maxSupply / 1000000).toFixed(2) + 'M' : 'نامحدود'}
-    └─ رتبه بازار: ${cmc.cmcRank || 'N/A'}
-            `.trim();
-        }
-
-        // بخش تحلیل اکوسیستم
-        let ecosystemSection = '';
-        if (ecosystem) {
-            ecosystemSection = `
-    🌱 **تحلیل اکوسیستم و توسعه:**
-    ├─ امتیاز توسعه: ${ecosystem.development.toFixed(1)}/100
-    ├─ امتیاز جامعه: ${ecosystem.community.toFixed(1)}/100
-    ├─ امتیاز پذیرش: ${ecosystem.adoption.toFixed(1)}/100
-    └─ امتیاز نقدینگی: ${ecosystem.liquidity.toFixed(1)}/100
-            `.trim();
-        }
-
-        // بخش تحلیل ریسک
-        let riskSection = '';
-        if (riskAssessment) {
-            riskSection = `
-    ⚠️ **تحلیل ریسک پیشرفته:**
-    ├─ نوسان سالانه: ${riskAssessment.volatility.toFixed(2)}%
-    ├─ ریسک نقدینگی: ${riskAssessment.liquidity.toFixed(1)}/100
-    ├─ ریسک تمرکز: ${riskAssessment.concentration.toFixed(1)}/100
-    └─ ریسک فنی: ${riskAssessment.technical.toFixed(1)}/100
-            `.trim();
-        }
-
-        // بخش تحلیل ارزش‌گذاری
-        let valuationSection = '';
-        if (valuation) {
-            const valuationColor = valuation.upsidePotential > 20 ? '🟢' : valuation.upsidePotential > 0 ? '🟡' : '🔴';
-            valuationSection = `
-    💰 **تحلیل ارزش‌گذاری نسبی:**
-    ├─ ارزش منصفانه: $${this.formatPrice(valuation.fairValue, cryptoInfo.symbol)}
-    ├─ پتانسیل رشد: ${valuation.upsidePotential.toFixed(2)}% ${valuationColor}
-    └─ درجه ارزش‌گذاری: ${valuation.valuationGrade}
-            `.trim();
-        }
-
-        // بخش تحلیل سنتیمنت پیشرفته
-        let advancedSentimentSection = '';
-        if (advancedSentiment) {
-            const sentimentEmoji = advancedSentiment.overall > 70 ? '🚀' : advancedSentiment.overall > 50 ? '📈' : advancedSentiment.overall > 30 ? '📊' : '📉';
-            advancedSentimentSection = `
-    🎭 **تحلیل سنتیمنت پیشرفته:**
-    ├─ سنتیمنت کلی: ${advancedSentiment.overall.toFixed(1)}/100 ${sentimentEmoji}
-    ├─ سنتیمنت تکنیکال: ${advancedSentiment.technical.toFixed(1)}/100
-    ├─ سنتیمنت فاندامنتال: ${advancedSentiment.fundamental.toFixed(1)}/100
-    └─ سنتیمنت مومنتوم: ${advancedSentiment.momentum.toFixed(1)}/100
-            `.trim();
-        }
-
-        // بخش شاخص‌های تکنیکال
-        const technicalSection = `
-    📈 **شاخص‌های تکنیکال پیشرفته:**
-    ├─ RSI (14): ${cryptoData.technicalIndicators.rsi} ${this.getRSIInterpretation(cryptoData.technicalIndicators.rsi)}
-    ├─ MACD: ${cryptoData.technicalIndicators.macd} ${cryptoData.technicalIndicators.macd > 0 ? '🟢' : '🔴'}
-    ├─ SMA20: $${formattedSMA20}
-    ├─ SMA50: $${formattedSMA50}
-    ├─ EMA12: $${formattedEMA12}
-    ├─ EMA26: $${formattedEMA26}
-    ├─ سطوح حمایت: $${formattedSupportLevels}
-    └─ سطوح مقاومت: $${formattedResistanceLevels}
-        `.trim();
-
-        // بخش شاخص‌های بازار
-        const marketSection = `
-    🌍 **شاخص‌های کلان بازار:**
-    ├─ شاخص ترس و طمع: ${cryptoData.fearGreedIndex} (${this.getFearGreedText(cryptoData.fearGreedIndex)})
-    ${this.cryptoData.marketIndicators ? `
-    ├─ تسلط بیت‌کوین: ${this.cryptoData.marketIndicators.bitcoinDominance?.toFixed(1) || 'N/A'}%
-    ├─ ارزش کل بازار: $${this.cryptoData.marketIndicators.totalMarketCap ? (this.cryptoData.marketIndicators.totalMarketCap / 1000000000000).toFixed(2) + 'T' : 'N/A'}
-    └─ حجم کل بازار: $${this.cryptoData.marketIndicators.totalVolume24h ? (this.cryptoData.marketIndicators.totalVolume24h / 1000000000).toFixed(1) + 'B' : 'N/A'}
-    ` : ''}
-        `.trim();
-
+        
+        // سطوح حمایت و مقاومت بر اساس نوع تحلیل
+        const supportLevels = this.analysisType === 'short' ? 
+            cryptoData.supportLevelsShort : cryptoData.supportLevelsLong;
+        const resistanceLevels = this.analysisType === 'short' ? 
+            cryptoData.resistanceLevelsShort : cryptoData.resistanceLevelsLong;
+        
+        const formattedSupportLevels = supportLevels.map(level => 
+            `${this.formatPrice(level.price, cryptoInfo.symbol)} (قدرت: ${(level.strength * 100).toFixed(0)}%)`
+        ).join(', ');
+        const formattedResistanceLevels = resistanceLevels.map(level => 
+            `${this.formatPrice(level.price, cryptoInfo.symbol)} (قدرت: ${(level.strength * 100).toFixed(0)}%)`
+        ).join(', ');
+        
         if (this.currentLanguage === 'fa') {
             if (this.analysisType === 'short') {
-                return `لطفاً یک تحلیل فوق‌پیشرفته کوتاه‌مدت برای ${cryptoInfo.name} (${cryptoInfo.symbol}) ارائه دهید.
+                return `لطفاً یک تحلیل کوتاه مدت جامع برای ارز دیجیتال ${cryptoInfo.name} (${cryptoInfo.symbol}) ارائه دهید.
 
-    ${cmcAdvancedSection}
+    تحلیل کوتاه مدت باید روی موارد زیر تمرکز کند:
+    - تحلیل تکنیکال و شاخص‌های فوری
+    - رفتار قیمت و حجم معاملات
+    - شاخص ترس و طمع فعلی
+    - سیگنال‌های معاملاتی کوتاه مدت
+    - Order Blocks و سطوح کلیدی کوتاه مدت
 
-    ${ecosystemSection}
+    داده‌های لحظه‌ای و واقعی:
+    - قیمت فعلی: $${formattedPrice}
+    - تغییر قیمت 24 ساعته: ${cryptoData.priceChange24h.toFixed(2)}%
+    - حجم معاملات 24 ساعته: $${(cryptoData.volume24h / 1000000000).toFixed(1)}B
+    - ارزش بازار: $${(cryptoData.marketCap / 1000000000).toFixed(1)}B
+    - RSI (محاسبه شده): ${cryptoData.technicalIndicators.rsi}
+    - MACD (محاسبه شده): ${cryptoData.technicalIndicators.macd}
+    - SMA20 (محاسبه شده): $${formattedSMA20}
+    - SMA50 (محاسبه شده): $${formattedSMA50}
+    - باندهای بولینگر: بالا=${this.formatPrice(cryptoData.technicalIndicators.bollingerBands.upper, cryptoInfo.symbol)}, میانی=${this.formatPrice(cryptoData.technicalIndicators.bollingerBands.middle, cryptoInfo.symbol)}, پایین=${this.formatPrice(cryptoData.technicalIndicators.bollingerBands.lower, cryptoInfo.symbol)}
+    - استوکاستیک: K=${cryptoData.technicalIndicators.stochastic.k}, D=${cryptoData.technicalIndicators.stochastic.d}
+    - شاخص جهت‌گیری میانگین (ADX): ${cryptoData.technicalIndicators.adx}
+    - میانگین واقعی دامنه (ATR): ${cryptoData.technicalIndicators.atr}
+    - حجم تعادل (OBV): ${cryptoData.technicalIndicators.obv}
+    - میانگین وزنی حجم (VWAP): ${this.formatPrice(cryptoData.technicalIndicators.vwap, cryptoInfo.symbol)}
+    - ابر ایچیموکو: خط تبدیل=${this.formatPrice(cryptoData.technicalIndicators.ichimoku.conversionLine, cryptoInfo.symbol)}, خط پایه=${this.formatPrice(cryptoData.technicalIndicators.ichimoku.baseLine, cryptoInfo.symbol)}
+    - شاخص ترس و طمع (لحظه‌ای): ${cryptoData.fearGreedIndex}
+    - سطوح حمایت (محاسبه شده): ${formattedSupportLevels}
+    - سطوح مقاومت (محاسبه شده): ${formattedResistanceLevels}
+    - Point of Control (POC): ${this.formatPrice(cryptoData.technicalIndicators.volumeProfile.poc, cryptoInfo.symbol)}
+    - Value Area High (VAH): ${this.formatPrice(cryptoData.technicalIndicators.volumeProfile.vah, cryptoInfo.symbol)}
+    - Value Area Low (VAL): ${this.formatPrice(cryptoData.technicalIndicators.volumeProfile.val, cryptoInfo.symbol)}
 
-    ${riskSection}
+    لطفاً تحلیل شامل موارد زیر باشد:
+    1. وضعیت فعلی ${cryptoInfo.name} (صعودی، نزولی، یا خنثی) بر اساس داده‌های لحظه‌ای
+    2. تحلیل تکنیکال دقیق با تمرکز بر زمان کوتاه مدت
+    3. سیگنال‌های خرید و فروش فوری
+    4. حد ضرر و هدف سود کوتاه مدت
+    5. ریسک‌های کوتاه مدت
+    6. پیشنهاد معاملاتی برای چند روز آینده
+    7. تحلیل Order Blocks و تأثیر آن بر حرکت قیمت
 
-    ${valuationSection}
+    توجه: تمام داده‌های فوق لحظه‌ای و واقعی هستند و بر اساس آخرین اطلاعات بازار می‌باشند.
 
-    ${advancedSentimentSection}
-
-    ${technicalSection}
-
-    ${marketSection}
-
-    ## 📋 دستورالعمل تحلیل کوتاه‌مدت:
-
-    ### 1. تحلیل تکنیکال چند timeframe
-    - تحلیل تایم‌فریم 15 دقیقه‌ای برای نقاط ورود فوری
-    - تحلیل تایم‌فریم 1 ساعته برای روند میان‌روز
-    - تحلیل تایم‌فریم 4 ساعته برای جهت کلی
-
-    ### 2. شناسایی الگوهای قیمتی
-    - تشخیص الگوهای کلاسیک (سر و شانه، مثلث، پرچم)
-    - تحلیل الگوهای هارمونیک (باترفلای، گارتلی)
-    - شناسایی سطوح فیبوناچی extension و retracement
-
-    ### 3. مدیریت ریسک کمی
-    - محاسبه دقیق Value at Risk (VaR) برای 24 ساعت آینده
-    - تعیین Position Size بر اساس ریسک حساب
-    - محاسبه نسبت Risk/Reward برای هر سناریو
-
-    ### 4. سناریوهای معاملاتی
-    **سناریو پایه (60% احتمال):**
-    - شرایط محتمل بازار
-    - نقاط ورود و خروج بهینه
-    - مدیریت پوزیشن
-
-    **سناریو جایگزین (25% احتمال):**
-    - شرایط غیرمنتظره
-    - استراتژی واکنش سریع
-    - نقاط خروج اضطراری
-
-    **سناریو حاشیه‌ای (15% احتمال):**
-    - شرایط بحرانی
-    - مدیریت drawdown
-    - استراتژی نجات سرمایه
-
-    ### 5. سیگنال‌های فنی
-    - سیگنال‌های خرید/فروش با تاییدیه‌های چندگانه
-    - تریگرهای ورود با حداقل 3 تایید تکنیکال
-    - نقاط invalidation برای هر سناریو
-
-    ### 6. تحلیل مومنتوم و حجم
-    - تحلیل جریان سفارشات (Order Flow)
-    - شناسایی حجم‌های مشکوک
-    - تحلیل قدرت خریداران/فروشندگان
-
-    ### 7. هشدارهای فوری
-    - سطوح کلیدی برای شکست
-    - رویدادهای تقویم اقتصادی مؤثر
-    - هشدارهای تغییر روند
-
-    لطفاً تحلیل را با جزییات کامل، اعداد دقیق و ساختار таблиولی ارائه دهید. از اصطلاحات تخصصی بازار استفاده کنید.`;
+    پاسخ را به زبان فارسی و به صورت ساختاریافته با استفاده از مارک‌داون ارائه دهید. برای عناوین از ### و برای تاکید از ** استفاده کنید.`;
             } else {
-                return `لطفاً یک تحلیل استراتژیک بلندمدت فوق‌پیشرفته برای ${cryptoInfo.name} (${cryptoInfo.symbol}) ارائه دهید.
+                return `لطفاً یک تحلیل بلند مدت جامع برای ارز دیجیتال ${cryptoInfo.name} (${cryptoInfo.symbol}) ارائه دهید.
 
-    ${cmcAdvancedSection}
+    تحلیل بلند مدت باید روی موارد زیر تمرکز کند:
+    - روندهای بلندمدت قیمت
+    - فاندامنتال و آینده پروژه
+    - پتانسیل رشد در بلندمدت
+    - تحلیل بازار و رقبا
+    - پیش‌بینی قیمت برای ماه‌ها و سال‌های آینده
+    - چرخه‌های بازار و احساسات
+    - تأثیر رویدادهای آینده بر بلندمدت
 
-    ${ecosystemSection}
+    داده‌های لحظه‌ای و واقعی:
+    - قیمت فعلی: $${formattedPrice}
+    - تغییر قیمت 24 ساعته: ${cryptoData.priceChange24h.toFixed(2)}%
+    - حجم معاملات 24 ساعته: $${(cryptoData.volume24h / 1000000000).toFixed(1)}B
+    - ارزش بازار: $${(cryptoData.marketCap / 1000000000).toFixed(1)}B
+    - عرضه در گردش: ${cryptoData.circulatingSupply ? cryptoData.circulatingSupply.toLocaleString() : 'نامشخص'}
+    - حداکثر عرضه: ${cryptoData.maxSupply ? cryptoData.maxSupply.toLocaleString() : 'نامشخص'}
+    - RSI (محاسبه شده): ${cryptoData.technicalIndicators.rsi}
+    - MACD (محاسبه شده): ${cryptoData.technicalIndicators.macd}
+    - SMA20 (محاسبه شده): $${formattedSMA20}
+    - SMA50 (محاسبه شده): $${formattedSMA50}
+    - باندهای بولینگر: بالا=${this.formatPrice(cryptoData.technicalIndicators.bollingerBands.upper, cryptoInfo.symbol)}, میانی=${this.formatPrice(cryptoData.technicalIndicators.bollingerBands.middle, cryptoInfo.symbol)}, پایین=${this.formatPrice(cryptoData.technicalIndicators.bollingerBands.lower, cryptoInfo.symbol)}
+    - استوکاستیک: K=${cryptoData.technicalIndicators.stochastic.k}, D=${cryptoData.technicalIndicators.stochastic.d}
+    - شاخص جهت‌گیری میانگین (ADX): ${cryptoData.technicalIndicators.adx}
+    - میانگین واقعی دامنه (ATR): ${cryptoData.technicalIndicators.atr}
+    - حجم تعادل (OBV): ${cryptoData.technicalIndicators.obv}
+    - میانگین وزنی حجم (VWAP): ${this.formatPrice(cryptoData.technicalIndicators.vwap, cryptoInfo.symbol)}
+    - ابر ایچیموکو: خط تبدیل=${this.formatPrice(cryptoData.technicalIndicators.ichimoku.conversionLine, cryptoInfo.symbol)}, خط پایه=${this.formatPrice(cryptoData.technicalIndicators.ichimoku.baseLine, cryptoInfo.symbol)}
+    - شاخص ترس و طمع (لحظه‌ای): ${cryptoData.fearGreedIndex}
+    - سطوح حمایت بلندمدت (محاسبه شده): ${formattedSupportLevels}
+    - سطوح مقاومت بلندمدت (محاسبه شده): ${formattedResistanceLevels}
+    - سطوح بازگشت فیبوناچی: ${cryptoData.technicalIndicators.fibonacci.levels.map(level => `${level.level}: ${this.formatPrice(level.price, cryptoInfo.symbol)}`).join(', ')}
+    - Point of Control (POC): ${this.formatPrice(cryptoData.technicalIndicators.volumeProfile.poc, cryptoInfo.symbol)}
+    - Value Area High (VAH): ${this.formatPrice(cryptoData.technicalIndicators.volumeProfile.vah, cryptoInfo.symbol)}
+    - Value Area Low (VAL): ${this.formatPrice(cryptoData.technicalIndicators.volumeProfile.val, cryptoInfo.symbol)}
 
-    ${riskSection}
+    لطفاً تحلیل شامل موارد زیر باشد:
+    1. تحلیل فاندامنتال پروژه ${cryptoInfo.name}
+    2. روندهای بلندمدت قیمت
+    3. پتانسیل رشد در 6 ماه تا 2 سال آینده
+    4. تحلیل رقبا و بازار
+    5. عوامل موثر بر رشد بلندمدت
+    6. پیش‌بینی قیمت برای دوره‌های زمانی مختلف
+    7. استراتژی سرمایه‌گذاری بلندمدت
+    8. ریسک‌ها و فرصت‌های بلندمدت
+    9. تحلیل چرخه‌های بازار و احساسات فعلی
+    10. تأثیر رویدادهای آتی (مانند هاوینگ، آپدیت‌های پروتکل و غیره)
 
-    ${valuationSection}
+    توجه: تمام داده‌های فوق لحظه‌ای و واقعی هستند و بر اساس آخرین اطلاعات بازار می‌باشند.
 
-    ${advancedSentimentSection}
-
-    ${technicalSection}
-
-    ${marketSection}
-
-    ## 📋 دستورالعمل تحلیل بلندمدت:
-
-    ### 1. تحلیل فاندامنتال کمی
-    - ارزیابی مدل کسب‌وکار و درآمدزایی
-    - تحلیل توکنومیکس (توزیع توکن، تورم، مکانیزم سوزاندن)
-    - بررسی نقشه راه و برنامه‌های آتی
-
-    ### 2. تحلیل اکوسیستم
-    - اندازه و رشد جامعه
-    - مشارکت توسعه‌دهندگان
-    - همکاری‌های استراتژیک
-    - پذیرش نهادی
-
-    ### 3. تحلیل رقابتی
-    - مقایسه با 3 رقیب اصلی در همان حوزه
-    - تحلیل مزیت رقابتی پایدار
-    - موانع ورود به بازار (Barriers to Entry)
-
-    ### 4. پیش‌بینی قیمت چند سناریویی
-    **سناریو پایه (50% احتمال):**
-    - پیش‌بینی 6 ماهه: [قیمت دقیق]
-    - پیش‌بینی 12 ماهه: [قیمت دقیق] 
-    - پیش‌بینی 24 ماهه: [قیمت دقیق]
-    - مبنای تحلیل: [دلایل]
-
-    **سناریو خوش‌بینانه (25% احتمال):**
-    - پیش‌بینی 6 ماهه: [قیمت دقیق]
-    - پیش‌بینی 12 ماهه: [قیمت دقیق]
-    - پیش‌بینی 24 ماهه: [قیمت دقیق]
-    - شرایط محرک: [شرایط لازم]
-
-    **سناریو محافظه‌کارانه (25% احتمال):**
-    - پیش‌بینی 6 ماهه: [قیمت دقیق]
-    - پیش‌بینی 12 ماهه: [قیمت دقیق]
-    - پیش‌بینی 24 ماهه: [قیمت دقیق]
-    - ریسک‌های مؤثر: [ریسک‌های اصلی]
-
-    ### 5. تحلیل ریسک‌های سیستمی
-    - ریسک نظارتی (SEC, CFTC, FATF)
-    - ریسک فناوری (باگ‌ها، آپگریدها)
-    - ریسک رقابتی (پروژه‌های disruptor)
-    - ریسک کلان اقتصادی (سیاست‌های پولی)
-
-    ### 6. استراتژی سرمایه‌گذاری
-    - استراتژی DCA بهینه (مقادیر و زمان‌بندی)
-    - نقاط خرید استراتژیک (سطوح قیمتی)
-    - استراتژی خروج پلکانی (اهداف قیمتی)
-    - تخصیص دارایی (درصد سبد)
-
-    ### 7. معیارهای نظارت
-    - شاخص‌های کلیدی عملکرد (KPIs)
-    - نشانگرهای تغییر روند فاندامنتال
-    - هشدارهای فروش (سیگنال‌های خروج)
-    - نقاط بررسی دوره‌ای
-
-    ### 8. تحلیل چرخه بازار
-    - موقعیت در چرخه فعلی
-    - همبستگی با بیت‌کوین
-    - تأثیر halving cycles
-    - تحلیل فصلی (Seasonality)
-
-    لطفاً تحلیل را با استفاده از مدل‌های مالی، valuation metrics و تحلیل صنعت ارائه دهید.`;
+    پاسخ را به زبان فارسی و به صورت ساختاریافته با استفاده از مارک‌داون ارائه دهید. برای عناوین از ### و برای تاکید از ** استفاده کنید.`;
             }
         } else {
-            // English Version - COMPLETE
             if (this.analysisType === 'short') {
-                return `Please provide a comprehensive advanced short-term analysis for ${cryptoInfo.name} (${cryptoInfo.symbol}).
+                return `Please provide a comprehensive short-term analysis for the cryptocurrency ${cryptoInfo.name} (${cryptoInfo.symbol}).
 
-    ${cmcAdvancedSection}
+    Short-term analysis should focus on:
+    - Technical analysis and immediate indicators
+    - Price behavior and trading volume
+    - Current fear and greed index
+    - Short-term trading signals
+    - Order Blocks and key short-term levels
 
-    ${ecosystemSection}
+    Real-time data:
+    - Current price: $${formattedPrice}
+    - 24h price change: ${cryptoData.priceChange24h.toFixed(2)}%
+    - 24h trading volume: $${(cryptoData.volume24h / 1000000000).toFixed(1)}B
+    - Market cap: $${(cryptoData.marketCap / 1000000000).toFixed(1)}B
+    - RSI (calculated): ${cryptoData.technicalIndicators.rsi}
+    - MACD (calculated): ${cryptoData.technicalIndicators.macd}
+    - SMA20 (calculated): $${formattedSMA20}
+    - SMA50 (calculated): $${formattedSMA50}
+    - Bollinger Bands: upper=${this.formatPrice(cryptoData.technicalIndicators.bollingerBands.upper, cryptoInfo.symbol)}, middle=${this.formatPrice(cryptoData.technicalIndicators.bollingerBands.middle, cryptoInfo.symbol)}, lower=${this.formatPrice(cryptoData.technicalIndicators.bollingerBands.lower, cryptoInfo.symbol)}
+    - Stochastic: K=${cryptoData.technicalIndicators.stochastic.k}, D=${cryptoData.technicalIndicators.stochastic.d}
+    - Average Directional Index (ADX): ${cryptoData.technicalIndicators.adx}
+    - Average True Range (ATR): ${cryptoData.technicalIndicators.atr}
+    - On-Balance Volume (OBV): ${cryptoData.technicalIndicators.obv}
+    - Volume Weighted Average Price (VWAP): ${this.formatPrice(cryptoData.technicalIndicators.vwap, cryptoInfo.symbol)}
+    - Ichimoku Cloud: conversion line=${this.formatPrice(cryptoData.technicalIndicators.ichimoku.conversionLine, cryptoInfo.symbol)}, base line=${this.formatPrice(cryptoData.technicalIndicators.ichimoku.baseLine, cryptoInfo.symbol)}
+    - Fear & Greed Index (real-time): ${cryptoData.fearGreedIndex}
+    - Support levels (calculated): ${formattedSupportLevels}
+    - Resistance levels (calculated): ${formattedResistanceLevels}
+    - Point of Control (POC): ${this.formatPrice(cryptoData.technicalIndicators.volumeProfile.poc, cryptoInfo.symbol)}
+    - Value Area High (VAH): ${this.formatPrice(cryptoData.technicalIndicators.volumeProfile.vah, cryptoInfo.symbol)}
+    - Value Area Low (VAL): ${this.formatPrice(cryptoData.technicalIndicators.volumeProfile.val, cryptoInfo.symbol)}
 
-    ${riskSection}
+    Please include:
+    1. Current status of ${cryptoInfo.name} (bullish, bearish, or neutral) based on real-time data
+    2. Detailed technical analysis with focus on short-term
+    3. Immediate buy/sell signals
+    4. Short-term stop loss and take profit levels
+    5. Short-term risks
+    6. Trading suggestion for the next few days
+    7. Analysis of Order Blocks and their impact on price movement
 
-    ${valuationSection}
+    Note: All data above is real-time and based on the latest market information.
 
-    ${advancedSentimentSection}
-
-    ${technicalSection}
-
-    ${marketSection}
-
-    ## 📋 Short-term Analysis Guidelines:
-
-    ### 1. Multi-Timeframe Technical Analysis
-    - 15-minute timeframe for immediate entry points
-    - 1-hour timeframe for intraday trends
-    - 4-hour timeframe for overall direction
-
-    ### 2. Price Pattern Identification
-    - Classical patterns (Head & Shoulders, Triangles, Flags)
-    - Harmonic patterns (Butterfly, Gartley)
-    - Fibonacci extension and retracement levels
-
-    ### 3. Quantitative Risk Management
-    - Precise Value at Risk (VaR) calculation for next 24 hours
-    - Position sizing based on account risk
-    - Risk/Reward ratio for each scenario
-
-    ### 4. Trading Scenarios
-    **Base Scenario (60% probability):**
-    - Most likely market conditions
-    - Optimal entry and exit points
-    - Position management
-
-    **Alternative Scenario (25% probability):**
-    - Unexpected market conditions
-    - Quick reaction strategy
-    - Emergency exit points
-
-    **Marginal Scenario (15% probability):**
-    - Critical conditions
-    - Drawdown management
-    - Capital preservation strategy
-
-    ### 5. Technical Signals
-    - Buy/Sell signals with multiple confirmations
-    - Entry triggers with minimum 3 technical confirmations
-    - Invalidation points for each scenario
-
-    ### 6. Momentum and Volume Analysis
-    - Order flow analysis
-    - Suspicious volume identification
-    - Buyer/Seller strength analysis
-
-    ### 7. Immediate Alerts
-    - Key breakout levels
-    - Relevant economic calendar events
-    - Trend change warnings
-
-    Please provide the analysis with complete details, precise numbers, and tabular structure. Use professional trading terminology.`;
+    Respond in English and use structured markdown. Use ### for headings and ** for emphasis.`;
             } else {
-                return `Please provide a comprehensive strategic long-term analysis for ${cryptoInfo.name} (${cryptoInfo.symbol}).
+                return `Please provide a comprehensive long-term analysis for the cryptocurrency ${cryptoInfo.name} (${cryptoInfo.symbol}).
 
-    ${cmcAdvancedSection}
+    Long-term analysis should focus on:
+    - Long-term price trends
+    - Project fundamentals and future
+    - Growth potential in the long term
+    - Market analysis and competitors
+    - Price prediction for months and years ahead
+    - Market cycles and sentiment
+    - Impact of future events on long-term prospects
 
-    ${ecosystemSection}
+    Real-time data:
+    - Current price: $${formattedPrice}
+    - 24h price change: ${cryptoData.priceChange24h.toFixed(2)}%
+    - 24h trading volume: $${(cryptoData.volume24h / 1000000000).toFixed(1)}B
+    - Market cap: $${(cryptoData.marketCap / 1000000000).toFixed(1)}B
+    - Circulating supply: ${cryptoData.circulatingSupply ? cryptoData.circulatingSupply.toLocaleString() : 'Unknown'}
+    - Max supply: ${cryptoData.maxSupply ? cryptoData.maxSupply.toLocaleString() : 'Unknown'}
+    - RSI (calculated): ${cryptoData.technicalIndicators.rsi}
+    - MACD (calculated): ${cryptoData.technicalIndicators.macd}
+    - SMA20 (calculated): $${formattedSMA20}
+    - SMA50 (calculated): $${formattedSMA50}
+    - Bollinger Bands: upper=${this.formatPrice(cryptoData.technicalIndicators.bollingerBands.upper, cryptoInfo.symbol)}, middle=${this.formatPrice(cryptoData.technicalIndicators.bollingerBands.middle, cryptoInfo.symbol)}, lower=${this.formatPrice(cryptoData.technicalIndicators.bollingerBands.lower, cryptoInfo.symbol)}
+    - Stochastic: K=${cryptoData.technicalIndicators.stochastic.k}, D=${cryptoData.technicalIndicators.stochastic.d}
+    - Average Directional Index (ADX): ${cryptoData.technicalIndicators.adx}
+    - Average True Range (ATR): ${cryptoData.technicalIndicators.atr}
+    - On-Balance Volume (OBV): ${cryptoData.technicalIndicators.obv}
+    - Volume Weighted Average Price (VWAP): ${this.formatPrice(cryptoData.technicalIndicators.vwap, cryptoInfo.symbol)}
+    - Ichimoku Cloud: conversion line=${this.formatPrice(cryptoData.technicalIndicators.ichimoku.conversionLine, cryptoInfo.symbol)}, base line=${this.formatPrice(cryptoData.technicalIndicators.ichimoku.baseLine, cryptoInfo.symbol)}
+    - Fear & Greed Index (real-time): ${cryptoData.fearGreedIndex}
+    - Long-term support levels (calculated): ${formattedSupportLevels}
+    - Long-term resistance levels (calculated): ${formattedResistanceLevels}
+    - Fibonacci retracement levels: ${cryptoData.technicalIndicators.fibonacci.levels.map(level => `${level.level}: ${this.formatPrice(level.price, cryptoInfo.symbol)}`).join(', ')}
+    - Point of Control (POC): ${this.formatPrice(cryptoData.technicalIndicators.volumeProfile.poc, cryptoInfo.symbol)}
+    - Value Area High (VAH): ${this.formatPrice(cryptoData.technicalIndicators.volumeProfile.vah, cryptoInfo.symbol)}
+    - Value Area Low (VAL): ${this.formatPrice(cryptoData.technicalIndicators.volumeProfile.val, cryptoInfo.symbol)}
 
-    ${riskSection}
+    Please include:
+    1. Fundamental analysis of ${cryptoInfo.name} project
+    2. Long-term price trends
+    3. Growth potential in the next 6 months to 2 years
+    4. Competitors and market analysis
+    5. Factors affecting long-term growth
+    6. Price prediction for different time periods
+    7. Long-term investment strategy
+    8. Long-term risks and opportunities
+    9. Analysis of market cycles and current sentiment
+    10. Impact of upcoming events (like halving, protocol updates, etc.)
 
-    ${valuationSection}
+    Note: All data above is real-time and based on the latest market information.
 
-    ${advancedSentimentSection}
-
-    ${technicalSection}
-
-    ${marketSection}
-
-    ## 📋 Long-term Analysis Guidelines:
-
-    ### 1. Quantitative Fundamental Analysis
-    - Business model and revenue generation assessment
-    - Tokenomics analysis (token distribution, inflation, burn mechanisms)
-    - Roadmap and future plans evaluation
-
-    ### 2. Ecosystem Analysis
-    - Community size and growth
-    - Developer participation
-    - Strategic partnerships
-    - Institutional adoption
-
-    ### 3. Competitive Analysis
-    - Comparison with 3 main competitors in the same niche
-    - Sustainable competitive advantage analysis
-    - Barriers to entry assessment
-
-    ### 4. Multi-Scenario Price Prediction
-    **Base Scenario (50% probability):**
-    - 6-month forecast: [exact price]
-    - 12-month forecast: [exact price]
-    - 24-month forecast: [exact price]
-    - Analysis basis: [reasons]
-
-    **Optimistic Scenario (25% probability):**
-    - 6-month forecast: [exact price]
-    - 12-month forecast: [exact price]
-    - 24-month forecast: [exact price]
-    - Trigger conditions: [required conditions]
-
-    **Conservative Scenario (25% probability):**
-    - 6-month forecast: [exact price]
-    - 12-month forecast: [exact price]
-    - 24-month forecast: [exact price]
-    - Key risks: [main risks]
-
-    ### 5. Systemic Risk Analysis
-    - Regulatory risks (SEC, CFTC, FATF)
-    - Technology risks (bugs, upgrades)
-    - Competitive risks (disruptor projects)
-    - Macro-economic risks (monetary policies)
-
-    ### 6. Investment Strategy
-    - Optimized DCA strategy (amounts and timing)
-    - Strategic buying points (price levels)
-    - Staged exit strategy (price targets)
-    - Asset allocation (portfolio percentage)
-
-    ### 7. Monitoring Metrics
-    - Key Performance Indicators (KPIs)
-    - Fundamental trend change indicators
-    - Sell signals (exit triggers)
-    - Periodic review points
-
-    ### 8. Market Cycle Analysis
-    - Position in current cycle
-    - Bitcoin correlation
-    - Halving cycles impact
-    - Seasonality analysis
-
-    Please provide the analysis using financial models, valuation metrics, and industry analysis.`;
+    Respond in English and use structured markdown. Use ### for headings and ** for emphasis.`;
             }
-        }
-    }
-
-    // تابع کمکی برای تفسیر RSI
-    getRSIInterpretation(rsi) {
-        if (this.currentLanguage === 'fa') {
-            if (rsi > 70) return '(اشباع خرید)';
-            if (rsi < 30) return '(اشباع فروش)';
-            return '(خنثی)';
-        } else {
-            if (rsi > 70) return '(Overbought)';
-            if (rsi < 30) return '(Oversold)';
-            return '(Neutral)';
         }
     }
 
@@ -1919,219 +2050,20 @@ displayResults(analysis) {
     // نمایش شاخص‌ها
     this.displayIndicators(cryptoData.technicalIndicators, cryptoData.fearGreedIndex);
 
-    // نمایش اطلاعات پیشرفته بازار
-    this.displayAdvancedMetrics();
-    
-    // نمایش تحلیل احساسات بازار
-    this.displaySentimentAnalysis();
-    
-    // نمایش شاخص‌های صنعت
-    this.displayIndustryIndicators();
-
     // نمایش سطوح حمایت و مقاومت
-    this.displayLevels(cryptoData.supportLevels, cryptoData.resistanceLevels);
+    this.displayLevels();
+
+    // نمایش پروفایل حجم
+    this.displayVolumeProfile();
+
+    // نمایش سطوح فیبوناچی
+    this.displayFibonacciLevels();
 
     // نمایش تحلیل کامل با پشتیبانی از مارک‌داون
     this.displayAnalysisWithMarkdown(analysis);
 
     // استخراج پیشنهاد معاملاتی از تحلیل
     this.extractRecommendation(analysis);
-}
-
-// تابع جدید برای نمایش اطلاعات پیشرفته بازار
-displayAdvancedMetrics() {
-    const advancedMetricsContent = document.getElementById('advancedMetricsContent');
-    
-    if (!this.cryptoData.cmcData) {
-        advancedMetricsContent.innerHTML = `<p class="no-data">${this.currentLanguage === 'fa' ? 'داده‌های پیشرفته در دسترس نیست' : 'Advanced data not available'}</p>`;
-        return;
-    }
-
-    const cmc = this.cryptoData.cmcData;
-    
-    advancedMetricsContent.innerHTML = `
-        <div class="metrics-grid">
-            <div class="metric-item">
-                <div class="metric-name">${this.currentLanguage === 'fa' ? 'تغییر 1 ساعته' : '1h Change'}</div>
-                <div class="metric-value ${cmc.percentChange1h >= 0 ? 'positive' : 'negative'}">
-                    ${cmc.percentChange1h?.toFixed(2) || 'N/A'}%
-                </div>
-            </div>
-            <div class="metric-item">
-                <div class="metric-name">${this.currentLanguage === 'fa' ? 'تغییر 7 روزه' : '7d Change'}</div>
-                <div class="metric-value ${cmc.percentChange7d >= 0 ? 'positive' : 'negative'}">
-                    ${cmc.percentChange7d?.toFixed(2) || 'N/A'}%
-                </div>
-            </div>
-            <div class="metric-item">
-                <div class="metric-name">${this.currentLanguage === 'fa' ? 'تسلط بازار' : 'Market Dominance'}</div>
-                <div class="metric-value">${cmc.marketCapDominance?.toFixed(2) || 'N/A'}%</div>
-            </div>
-            <div class="metric-item">
-                <div class="metric-name">${this.currentLanguage === 'fa' ? 'عرضه در گردش' : 'Circulating Supply'}</div>
-                <div class="metric-value">${(cmc.circulatingSupply / 1000000).toFixed(2)}M</div>
-            </div>
-        </div>
-    `;
-}
-
-// تابع جدید برای نمایش تحلیل احساسات بازار
-displaySentimentAnalysis() {
-    const sentimentContent = document.getElementById('sentimentContent');
-    
-    if (!this.cryptoData.sentiment) {
-        sentimentContent.innerHTML = `<p class="no-data">${this.currentLanguage === 'fa' ? 'داده‌های احساسات در دسترس نیست' : 'Sentiment data not available'}</p>`;
-        return;
-    }
-
-    const sentiment = this.cryptoData.sentiment;
-    
-    sentimentContent.innerHTML = `
-        <div class="sentiment-grid">
-            <div class="sentiment-item">
-                <div class="sentiment-label">${this.currentLanguage === 'fa' ? 'احساسات صعودی' : 'Bullish Sentiment'}</div>
-                <div class="sentiment-bar">
-                    <div class="sentiment-fill positive" style="width: ${sentiment.bullish}%"></div>
-                </div>
-                <div class="sentiment-value">${sentiment.bullish.toFixed(1)}%</div>
-            </div>
-            <div class="sentiment-item">
-                <div class="sentiment-label">${this.currentLanguage === 'fa' ? 'احساسات نزولی' : 'Bearish Sentiment'}</div>
-                <div class="sentiment-bar">
-                    <div class="sentiment-fill negative" style="width: ${sentiment.bearish}%"></div>
-                </div>
-                <div class="sentiment-value">${sentiment.bearish.toFixed(1)}%</div>
-            </div>
-            <div class="sentiment-item">
-                <div class="sentiment-label">${this.currentLanguage === 'fa' ? 'حجم اجتماعی' : 'Social Volume'}</div>
-                <div class="sentiment-value">${(sentiment.socialVolume / 1000).toFixed(1)}K</div>
-            </div>
-        </div>
-    `;
-}
-
-// تابع اصلاح شده برای نمایش شاخص‌های صنعت
-displayIndustryIndicators() {
-    const industryContent = document.getElementById('industryIndicatorsContent');
-    
-    if (!this.cryptoData.industryIndicators) {
-        industryContent.innerHTML = this.getNoDataMessage();
-        return;
-    }
-
-    const industry = this.cryptoData.industryIndicators;
-    const market = this.cryptoData.marketIndicators || {};
-    
-    industryContent.innerHTML = `
-        <div class="industry-grid">
-            <div class="industry-item">
-                <div class="industry-name">${this.currentLanguage === 'fa' ? 'شاخص فصل آلت‌کوین' : 'Altcoin Season Index'}</div>
-                <div class="industry-value ${this.getAltcoinSeasonClass(industry.altcoinSeasonIndex)}">
-                    ${industry.altcoinSeasonIndex.toFixed(1)}%
-                </div>
-                <div class="industry-description">
-                    ${this.getAltcoinSeasonDescription(industry.altcoinSeasonIndex)}
-                </div>
-            </div>
-            
-            <div class="industry-item">
-                <div class="industry-name">${this.currentLanguage === 'fa' ? 'فاز چرخه بازار' : 'Market Cycle Phase'}</div>
-                <div class="industry-value">${industry.marketCyclePhase}</div>
-            </div>
-            
-            <div class="industry-item">
-                <div class="industry-name">${this.currentLanguage === 'fa' ? 'تسلط بیت‌کوین' : 'Bitcoin Dominance'}</div>
-                <div class="industry-value">${(market.bitcoinDominance || industry.bitcoinDominance || 0).toFixed(1)}%</div>
-            </div>
-            
-            <div class="industry-item">
-                <div class="industry-name">${this.currentLanguage === 'fa' ? 'تسلط اتریوم' : 'Ethereum Dominance'}</div>
-                <div class="industry-value">${(industry.ethereumDominance || 0).toFixed(1)}%</div>
-            </div>
-            
-            <div class="industry-item">
-                <div class="industry-name">${this.currentLanguage === 'fa' ? 'ارزش کل بازار' : 'Total Market Cap'}</div>
-                <div class="industry-value">$${(industry.totalMarketCap / 1000000000000).toFixed(2)}T</div>
-            </div>
-            
-            <div class="industry-item">
-                <div class="industry-name">${this.currentLanguage === 'fa' ? 'ارزهای فعال' : 'Active Cryptocurrencies'}</div>
-                <div class="industry-value">${industry.activeCryptocurrencies?.toLocaleString() || 'N/A'}</div>
-            </div>
-            
-            <div class="industry-item">
-                <div class="industry-name">${this.currentLanguage === 'fa' ? 'تغییر بازار 24h' : 'Market Change 24h'}</div>
-                <div class="industry-value ${(industry.marketCapChangePercentage24h || 0) >= 0 ? 'positive' : 'negative'}">
-                    ${(industry.marketCapChangePercentage24h || 0).toFixed(2)}%
-                </div>
-            </div>
-            
-            <div class="industry-item">
-                <div class="industry-name">${this.currentLanguage === 'fa' ? 'صرافی‌های فعال' : 'Active Markets'}</div>
-                <div class="industry-value">${industry.markets?.toLocaleString() || 'N/A'}</div>
-            </div>
-        </div>
-        
-        <div class="industry-summary">
-            <h4>${this.currentLanguage === 'fa' ? 'خلاصه وضعیت صنعت' : 'Industry Summary'}</h4>
-            <p>${this.generateIndustrySummary(industry)}</p>
-        </div>
-    `;
-}
-
-// تابع جدید برای کلاس‌بندی شاخص فصل آلت‌کوین‌ها
-getAltcoinSeasonClass(index) {
-    if (index >= 75) return 'positive';
-    if (index >= 50) return 'neutral';
-    return 'negative';
-}
-
-// تابع جدید برای توصیف شاخص فصل آلت‌کوین‌ها
-getAltcoinSeasonDescription(index) {
-    if (this.currentLanguage === 'fa') {
-        if (index >= 75) return 'فصل آلت‌کوین‌ها فعال 🚀';
-        if (index >= 50) return 'آغاز فصل آلت‌کوین‌ها 📈';
-        if (index >= 25) return 'بازار متعادل ⚖️';
-        return 'فصل بیت‌کوین 🪙';
-    } else {
-        if (index >= 75) return 'Altcoin Season Active 🚀';
-        if (index >= 50) return 'Altcoin Season Starting 📈';
-        if (index >= 25) return 'Balanced Market ⚖️';
-        return 'Bitcoin Season 🪙';
-    }
-}
-
-// تابع جدید برای تولید خلاصه وضعیت صنعت
-generateIndustrySummary(industry) {
-    const altcoinSeasonDesc = this.getAltcoinSeasonDescription(industry.altcoinSeasonIndex);
-    const marketCap = (industry.totalMarketCap / 1000000000000).toFixed(2);
-    const marketChange = industry.marketCapChangePercentage24h.toFixed(2);
-    
-    if (this.currentLanguage === 'fa') {
-        return `بازار با ارزش ${marketCap} تریلیون دلار در وضعیت ${industry.marketCyclePhase} قرار دارد. 
-        ${altcoinSeasonDesc} و تسلط بیت‌کوین ${industry.bitcoinDominance.toFixed(1)}% می‌باشد. 
-        تغییرات 24 ساعته بازار: ${marketChange}%.`;
-    } else {
-        return `Market with ${marketCap}T valuation is in ${industry.marketCyclePhase}. 
-        ${altcoinSeasonDesc} with Bitcoin dominance at ${industry.bitcoinDominance.toFixed(1)}%. 
-        24h market change: ${marketChange}%.`;
-    }
-}
-
-// تابع جدید برای پیام عدم دسترسی به داده
-getNoDataMessage() {
-    return `
-        <div class="no-data-message">
-            <i class="fas fa-exclamation-triangle"></i>
-            <p>${this.currentLanguage === 'fa' ? 
-                'در حال حاضر داده‌های صنعت در دسترس نیست. لطفاً چند لحظه دیگر تلاش کنید.' : 
-                'Industry data is currently unavailable. Please try again in a moment.'}</p>
-            <button onclick="location.reload()" class="retry-btn">
-                <i class="fas fa-redo"></i>
-                ${this.currentLanguage === 'fa' ? 'تلاش مجدد' : 'Retry'}
-            </button>
-        </div>
-    `;
 }
 
 displayCryptoInfo(cryptoInfo, cryptoData) {
@@ -2198,7 +2130,7 @@ displayLiveChart(cryptoInfo) {
     // استفاده از TradingView widget برای نمودار زنده
     liveChartContainer.innerHTML = `
         <iframe 
-            src="https://www.tradingview.com/widgetembed/?frameElementId=tradingview_widget&symbol=${cryptoInfo.tradingViewSymbol}&interval=240&hidesidetoolbar=1&hidetoptoolbar=1&symboledit=1&saveimage=1&toolbarbg=F1F3F6&studies=[]&hideideas=1&theme=dark&style=2&timezone=Etc/UTC&studies_overrides={}&overrides={}&enabled_features=[]&disabled_features=[]&locale=${this.currentLanguage === 'fa' ? 'fa_IR' : 'en'}&utm_source=&utm_medium=widget&utm_campaign=chart&utm_term=${cryptoInfo.tradingViewSymbol}"
+            src="https://www.tradingview.com/widgetembed/?frameElementId=tradingview_widget&symbol=${cryptoInfo.tradingViewSymbol}&interval=240&hidesidetoolbar=1&hidetoptoolbar=1&symboledit=1&saveimage=1&toolbarbg=F1F3F6&studies=[]&hideideas=1&theme=dark&style=10&timezone=Etc/UTC&studies_overrides={}&overrides={}&enabled_features=[]&disabled_features=[]&locale=${this.currentLanguage === 'fa' ? 'fa_IR' : 'en'}&utm_source=&utm_medium=widget&utm_campaign=chart&utm_term=${cryptoInfo.tradingViewSymbol}"
             frameborder="0"
             allowtransparency="true"
             scrolling="no"
@@ -2207,23 +2139,24 @@ displayLiveChart(cryptoInfo) {
     `;
 }
 
-displayIndicators(indicators, fearGreedIndex) {
+displayIndicators() {
     const indicatorsGrid = document.getElementById('indicatorsGrid');
     
     // استفاده از تابع جدید برای فرمت‌بندی قیمت در شاخص‌ها
-    const formattedSMA20 = this.formatSmallNumber(indicators.sma20);
-    const formattedSMA50 = this.formatSmallNumber(indicators.sma50);
-    const formattedEMA12 = this.formatSmallNumber(indicators.ema12);
-    const formattedEMA26 = this.formatSmallNumber(indicators.ema26);
+    const formattedSMA20 = this.formatSmallNumber(this.cryptoData.technicalIndicators.sma20);
+    const formattedSMA50 = this.formatSmallNumber(this.cryptoData.technicalIndicators.sma50);
+    const formattedEMA12 = this.formatSmallNumber(this.cryptoData.technicalIndicators.ema12);
+    const formattedEMA26 = this.formatSmallNumber(this.cryptoData.technicalIndicators.ema26);
+    const formattedVWAP = this.formatPrice(this.cryptoData.technicalIndicators.vwap, this.cryptoInfo.symbol);
     
     indicatorsGrid.innerHTML = `
         <div class="indicator-item">
             <div class="name">RSI</div>
-            <div class="value ${this.getRSIClass(indicators.rsi)}">${indicators.rsi}</div>
+            <div class="value ${this.getRSIClass(this.cryptoData.technicalIndicators.rsi)}">${this.cryptoData.technicalIndicators.rsi}</div>
         </div>
         <div class="indicator-item">
             <div class="name">MACD</div>
-            <div class="value ${indicators.macd >= 0 ? 'positive' : 'negative'}">${this.formatSmallNumber(indicators.macd)}</div>
+            <div class="value ${this.cryptoData.technicalIndicators.macd >= 0 ? 'positive' : 'negative'}">${this.formatSmallNumber(this.cryptoData.technicalIndicators.macd)}</div>
         </div>
         <div class="indicator-item">
             <div class="name">SMA20</div>
@@ -2242,35 +2175,70 @@ displayIndicators(indicators, fearGreedIndex) {
             <div class="value">$${formattedEMA26}</div>
         </div>
         <div class="indicator-item">
+            <div class="name">VWAP</div>
+            <div class="value">$${formattedVWAP}</div>
+        </div>
+        <div class="indicator-item">
             <div class="name">${this.currentLanguage === 'fa' ? 'شاخص ترس و طمع' : 'Fear & Greed Index'}</div>
-            <div class="value ${this.getFearGreedClass(fearGreedIndex)}">${fearGreedIndex}</div>
+            <div class="value ${this.getFearGreedClass(this.cryptoData.fearGreedIndex)}">${this.cryptoData.fearGreedIndex}</div>
+        </div>
+        <div class="indicator-item">
+            <div class="name">Stochastic</div>
+            <div class="value ${this.getStochasticClass(this.cryptoData.technicalIndicators.stochastic.k)}">${this.cryptoData.technicalIndicators.stochastic.k}/${this.cryptoData.technicalIndicators.stochastic.d}</div>
+        </div>
+        <div class="indicator-item">
+            <div class="name">ADX</div>
+            <div class="value ${this.getADXClass(this.cryptoData.technicalIndicators.adx)}">${this.cryptoData.technicalIndicators.adx}</div>
         </div>
     `;
 }
 
-displayLevels(supportLevels, resistanceLevels) {
+// توابع کمکی جدید برای کلاس‌بندی اندیکاتورها
+getStochasticClass(kValue) {
+    if (kValue > 80) return 'overbought';
+    if (kValue < 20) return 'oversold';
+    return 'neutral';
+}
+
+getADXClass(adxValue) {
+    if (adxValue > 25) return 'strong';
+    if (adxValue > 20) return 'moderate';
+    return 'weak';
+}
+
+displayLevels() {
     const levelsContent = document.getElementById('levelsContent');
     
+    // سطوح حمایت و مقاومت بر اساس نوع تحلیل
+    const supportLevels = this.analysisType === 'short' ? 
+        this.cryptoData.supportLevelsShort : this.cryptoData.supportLevelsLong;
+    const resistanceLevels = this.analysisType === 'short' ? 
+        this.cryptoData.resistanceLevelsShort : this.cryptoData.resistanceLevelsLong;
+    
     // استفاده از تابع جدید برای فرمت‌بندی سطوح
-    const formattedSupportLevels = supportLevels.map(level => this.formatPrice(level, this.cryptoInfo.symbol));
-    const formattedResistanceLevels = resistanceLevels.map(level => this.formatPrice(level, this.cryptoInfo.symbol));
+    const formattedSupportLevels = supportLevels.map(level => this.formatPrice(level.price, this.cryptoInfo.symbol));
+    const formattedResistanceLevels = resistanceLevels.map(level => this.formatPrice(level.price, this.cryptoInfo.symbol));
     
     levelsContent.innerHTML = `
         <div class="level-group">
             <h4>${this.currentLanguage === 'fa' ? 'سطوح حمایت' : 'Support Levels'}</h4>
-            ${formattedSupportLevels.map((level, index) => `
-                <div class="level-item">
+            ${supportLevels.map((level, index) => `
+                <div class="level-item ${level.type === 'orderblock' ? 'orderblock' : ''}">
                     <span class="level-name">${this.currentLanguage === 'fa' ? `حمایت ${index + 1}` : `Support ${index + 1}`}</span>
-                    <span class="level-value">$${level}</span>
+                    <span class="level-value">$${formattedSupportLevels[index]}</span>
+                    <span class="level-strength">${(level.strength * 100).toFixed(0)}%</span>
+                    ${level.type === 'orderblock' ? '<span class="level-type">Order Block</span>' : ''}
                 </div>
             `).join('')}
         </div>
         <div class="level-group">
             <h4>${this.currentLanguage === 'fa' ? 'سطوح مقاومت' : 'Resistance Levels'}</h4>
-            ${formattedResistanceLevels.map((level, index) => `
-                <div class="level-item">
+            ${resistanceLevels.map((level, index) => `
+                <div class="level-item ${level.type === 'orderblock' ? 'orderblock' : ''}">
                     <span class="level-name">${this.currentLanguage === 'fa' ? `مقاومت ${index + 1}` : `Resistance ${index + 1}`}</span>
-                    <span class="level-value">$${level}</span>
+                    <span class="level-value">$${formattedResistanceLevels[index]}</span>
+                    <span class="level-strength">${(level.strength * 100).toFixed(0)}%</span>
+                    ${level.type === 'orderblock' ? '<span class="level-type">Order Block</span>' : ''}
                 </div>
             `).join('')}
         </div>
@@ -2421,10 +2389,97 @@ getGeneralAnalysis(cryptoData) {
         });
     }
 
-    downloadPDF() {
-        alert(this.currentLanguage === 'fa' ? 
-            'در نسخه نمایشی فعال نیست' : 
-            'Not available in demo version');
+    async downloadPDF() {
+        try {
+            // نمایش پیام در حال پردازش
+            this.updateStatus(this.currentLanguage === 'fa' ? 
+                'در حال آماده‌سازی PDF...' : 
+                'Preparing PDF...');
+            
+            // مخفی کردن دکمه‌های عملیاتی برای نمایش بهتر در PDF
+            const actionButtons = document.querySelector('.action-buttons');
+            const originalDisplay = actionButtons.style.display;
+            actionButtons.style.display = 'none';
+            
+            // اضافه کردن هدر به نتایج برای نمایش بهتر در PDF
+            const resultsPanel = document.getElementById('resultsPanel');
+            const originalContent = resultsPanel.innerHTML;
+            
+            // ایجاد هدر برای PDF
+            const pdfHeader = document.createElement('div');
+            pdfHeader.className = 'pdf-header';
+            pdfHeader.innerHTML = `
+                <div style="text-align: center; margin-bottom: 20px; padding: 10px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 10px;">
+                    <h1 style="margin: 0; font-size: 1.8rem;">${this.translations[this.currentLanguage]['title']}</h1>
+                    <p style="margin: 5px 0 0 0; font-size: 1rem;">${this.translations[this.currentLanguage]['subtitle']}</p>
+                    <p style="margin: 5px 0 0 0; font-size: 0.9rem;">${this.cryptoInfo.name} (${this.cryptoInfo.symbol}) - ${new Date().toLocaleDateString()}</p>
+                </div>
+            `;
+            
+            resultsPanel.insertBefore(pdfHeader, resultsPanel.firstChild);
+            
+            // صبر برای رندر کامل محتوا
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            // گرفتن عکس از محتوای نتایج
+            const canvas = await html2canvas(resultsPanel, {
+                scale: 2, // افزایش کیفیت تصویر
+                useCORS: true, // اجازه بارگذاری تصاویر از دامنه‌های دیگر
+                allowTaint: true,
+                logging: false,
+                backgroundColor: '#f8f9fa'
+            });
+            
+            // بازگرداندن دکمه‌های عملیاتی
+            actionButtons.style.display = originalDisplay;
+            
+            // حذف هدر اضافه شده
+            resultsPanel.removeChild(pdfHeader);
+            
+            // ایجاد PDF
+            const { jsPDF } = window.jspdf;
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            
+            // محاسبه ابعاد تصویر برای تناسب با صفحه A4
+            const imgWidth = 210; // عرض صفحه A4 بر حسب میلی‌متر
+            const pageHeight = 295; // ارتفاع صفحه A4 بر حسب میلی‌متر
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+            let heightLeft = imgHeight;
+            let position = 0;
+            
+            // اضافه کردن تصویر به PDF
+            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight;
+            
+            // اگر تصویر بزرگتر از یک صفحه باشد، صفحات اضافی ایجاد کن
+            while (heightLeft >= 0) {
+                position = heightLeft - imgHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+            }
+            
+            // ذخیره فایل PDF
+            const fileName = `${this.cryptoInfo.symbol}_analysis_${new Date().toISOString().slice(0, 10)}.pdf`;
+            pdf.save(fileName);
+            
+            // نمایش پیام موفقیت
+            this.updateStatus(this.currentLanguage === 'fa' ? 
+                'فایل PDF با موفقیت دانلود شد' : 
+                'PDF downloaded successfully');
+            
+            // بازگرداندن وضعیت به حالت عادی بعد از 1 ثانیه
+            setTimeout(() => {
+                document.getElementById('analysisStatus').style.display = 'none';
+            }, 1000);
+            
+        } catch (error) {
+            console.error('Error generating PDF:', error);
+            this.showError(this.currentLanguage === 'fa' ? 
+                'خطا در ایجاد فایل PDF: ' + error.message : 
+                'Error creating PDF file: ' + error.message);
+        }
     }
 
     shareResults() {
